@@ -368,7 +368,7 @@ export default function Communities() {
                           {c.name}
                         </p>
                         {isOfficial && (
-                          <ShieldCheck className="h-4 w-4 shrink-0 text-blue-500" title="Comunidade Oficial" />
+                          <ShieldCheck className="h-4 w-4 shrink-0 text-blue-500" aria-label="Comunidade Oficial" />
                         )}
                       </div>
                       

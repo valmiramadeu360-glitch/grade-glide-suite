@@ -39,6 +39,8 @@ export interface TransportStop {
   route_id: string;
   name: string;
   position: number;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface TransportDeparture {

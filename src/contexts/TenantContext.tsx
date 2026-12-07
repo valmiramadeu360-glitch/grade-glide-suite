@@ -18,6 +18,7 @@ export interface TenantProfile {
   full_name: string | null;
   avatar_url: string | null;
   is_banned: boolean;
+  is_resident?: boolean;
 }
 
 export interface TenantUniversity {
