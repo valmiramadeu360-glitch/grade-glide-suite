@@ -427,7 +427,7 @@ export default function Messages() {
   // ================== TELA DE CONVERSA ABERTA ==================
   if (selectedUserId) {
     return (
-      <div className="max-w-4xl mx-auto flex flex-col h-[calc(100dvh-6rem)] animate-in fade-in slide-in-from-right-8 duration-300 bg-background sm:rounded-[32px] sm:border sm:border-border/40 sm:shadow-2xl sm:mt-6 overflow-hidden relative">
+      <div className="app-chat flex min-w-0 flex-col animate-in fade-in slide-in-from-right-8 duration-300 bg-background sm:rounded-[32px] sm:border sm:border-border/40 sm:shadow-2xl  overflow-hidden relative">
         
         {/* Header Elegante */}
         <header className="flex items-center justify-between p-4 sm:px-6 bg-card/90 backdrop-blur-2xl border-b border-border/50 z-20 shadow-sm shrink-0">
@@ -587,7 +587,7 @@ export default function Messages() {
 
   // ================== TELA DE LISTA DE CONTATOS E COMUNIDADES ==================
   return (
-    <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in duration-500 pb-28 px-4 sm:px-6 pt-4 sm:pt-8">
+    <div className="page-stack animate-in fade-in duration-500">
       
       {/* Header */}
       <header className="flex items-center gap-4">

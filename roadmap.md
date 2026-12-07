@@ -1,4 +1,8 @@
 # Feed EduConect
+- [ ] Centralizar cores, tipografia, espaçamento e larguras em um sistema visual único.
+- [ ] Migrar contêineres das abas e telas secundárias, sem alterar os fluxos de dados.
+- [ ] Verificar navegação autenticada em celular, tablet e desktop e corrigir sobreposições.
+- [ ] Proteger os três achados do campus: informações coletivas somente na mesma universidade, dados pessoais somente ao autor/admin.
 - [ ] Permitir nova proposta de jornal após recusa, preservando o histórico e exibindo a decisão.
 - [ ] Validar o envio e corrigir os achados de segurança listados.
 - [ ] Atualizar apresentação do feed conforme referência: Vibes, publicação rápida, filtros e salvos apenas no menu.

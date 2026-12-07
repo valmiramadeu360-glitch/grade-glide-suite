@@ -147,7 +147,7 @@ export default function Communities() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-28 px-4 sm:px-6 pt-4 sm:pt-8 max-w-4xl mx-auto">
+    <div className="page-stack animate-in fade-in duration-500">
       {/* Cabeçalho */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>

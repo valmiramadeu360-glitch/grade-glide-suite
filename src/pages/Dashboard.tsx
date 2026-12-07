@@ -175,7 +175,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-500 pb-28 px-4 sm:px-6 overflow-x-hidden pt-4">
+    <div className="page-stack animate-in fade-in duration-500">
 
       <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-border/20">
         <div>

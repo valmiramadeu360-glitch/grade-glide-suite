@@ -133,7 +133,7 @@ export default function AdminInstitutions() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-500 pb-28 px-4 sm:px-6 pt-4 sm:pt-8">
+    <div className="page-stack animate-in fade-in duration-500">
       <header className="flex items-center gap-3">
         <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl bg-muted/40 hover:bg-muted border border-border/40 shrink-0" onClick={() => navigate("/admin")}>
           <ArrowLeft className="h-5 w-5" />

@@ -1617,7 +1617,7 @@ export default function Connect() {
       >
         <Loader2 className={cn("h-6 w-6 text-primary", (ptr.refreshing || ptr.ready) && "animate-spin")} />
       </div>
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="w-full min-w-0">
         {renderVibes()}
         {renderFeedHeader()}
         {renderFeed()}

@@ -60,7 +60,7 @@ export default function ListingDetail() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 pb-24 animate-in fade-in duration-300">
+    <div className="page-stack animate-in fade-in duration-300">
       <Button variant="ghost" onClick={() => navigate(-1)} className="h-11 rounded-2xl px-3 font-bold">
         <ArrowLeft className="mr-2 h-5 w-5" /> Voltar
       </Button>

@@ -1,0 +1,32 @@
+/* Shared page geometry. Change token values, not individual route margins. */
+.app-header {
+  height: var(--header-height);
+  padding-inline: var(--page-gutter);
+}
+.app-header-inner { width: 100%; max-width: var(--page-wide); margin-inline: auto; }
+.page-container {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--page-width, var(--page-standard));
+  margin-inline: auto;
+  padding: var(--page-top) var(--page-gutter) var(--page-bottom);
+}
+.page-container[data-layout="feed"] { --page-width: var(--page-feed); }
+.page-container[data-layout="reading"] { --page-width: var(--page-reading); }
+.page-container[data-layout="dashboard"] { --page-width: var(--page-wide); }
+.page-container[data-layout="full"] { --page-width: 100%; }
+.page-stack > :not([hidden]) ~ :not([hidden]) { margin-top: var(--section-gap); }
+.page-container h1 { font-size: var(--font-title); line-height: var(--line-title); letter-spacing: 0; overflow-wrap: anywhere; }
+.page-container h2 { font-size: var(--font-heading); line-height: var(--line-heading); letter-spacing: 0; overflow-wrap: anywhere; }
+.page-container p { overflow-wrap: anywhere; }
+.page-container :where(header, .flex) > :where(div) { min-width: 0; }
+.app-dialog { max-height: calc(100dvh - 2 * var(--dialog-gutter) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.app-chat { height: calc(100dvh - var(--header-height) - var(--page-top) - var(--page-bottom) - env(safe-area-inset-top, 0px)); min-height: 18rem; }
+.app-tabs { max-width: 100%; overflow-x: auto; justify-content: flex-start; }
+.app-tabs > [role="tab"] { flex-shrink: 0; }
+@media (min-width: 1024px) {
+  .app-frame { padding-left: var(--rail-width); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

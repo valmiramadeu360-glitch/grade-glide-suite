@@ -130,7 +130,7 @@ export default function MyShop() {
   const totalFavorites = listings.reduce((sum, l) => sum + l.favoriteCount, 0);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-4 sm:py-8">
+    <div className="page-stack">
       {switcher}
       {/* Cabeçalho da loja */}
       <div className="flex items-center gap-4 rounded-[28px] border border-border/40 bg-card p-4">

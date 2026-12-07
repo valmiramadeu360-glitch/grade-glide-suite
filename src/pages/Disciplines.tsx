@@ -212,7 +212,7 @@ export default function Disciplines({ extraOnly = false }: { extraOnly?: boolean
   const emptyMsg = extraOnly ? "Nenhum curso complementar na sua grade." : "A grade curricular está limpa para este período.";
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5 animate-in fade-in duration-300 pb-28 px-4 sm:px-6 pt-3">
+    <div className="page-stack animate-in fade-in duration-300">
       
       {/* HEADER DE COMANDO COMPACTO */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border/30">

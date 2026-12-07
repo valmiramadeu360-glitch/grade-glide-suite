@@ -327,7 +327,7 @@ export default function Ru() {
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 space-y-4 pb-28">
+      <div className="page-stack">
         <Skeleton className="h-24 w-full rounded-[24px]" />
         <Skeleton className="h-48 w-full rounded-[24px]" />
         <Skeleton className="h-64 w-full rounded-[24px]" />
@@ -337,7 +337,7 @@ export default function Ru() {
 
   if (!restaurant) {
     return (
-      <div className="max-w-2xl mx-auto px-4 pt-10 text-center space-y-3">
+      <div className="pt-10 text-center space-y-3">
         <UtensilsCrossed className="h-10 w-10 mx-auto text-muted-foreground" />
         <h1 className="text-lg font-bold">Restaurante Universitário</h1>
         <p className="text-sm text-muted-foreground">Nenhum restaurante configurado para o seu campus ainda.</p>
@@ -346,7 +346,7 @@ export default function Ru() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 animate-in fade-in duration-300 pb-28 px-4 sm:px-6 pt-4">
+    <div className="page-stack animate-in fade-in duration-300">
       <header className="flex items-center gap-3">
         <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full shrink-0" onClick={() => navigate("/campus")}>
           <ChevronLeft className="h-6 w-6" />

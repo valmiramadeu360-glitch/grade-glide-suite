@@ -763,7 +763,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-6 pb-20 max-w-7xl mx-auto px-4 sm:px-6">
+    <div className="page-stack">
       {/* HEADER PRINCIPAL */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-card/60 backdrop-blur-xl border border-border/40 p-6 rounded-[32px] shadow-sm">
         <div className="flex items-center gap-4">

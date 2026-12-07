@@ -218,7 +218,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-700 pb-32 px-4 sm:px-6 pt-6 overflow-x-hidden">
+    <div className="page-stack animate-in fade-in duration-700">
       
       {/* Modal Danger Zone (Exclusão) */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

@@ -94,7 +94,7 @@ export default function Assistant() {
   }, []);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-500 pb-28 px-4 sm:px-6 pt-4 sm:pt-8">
+    <div className="page-stack animate-in fade-in duration-500">
       
       {/* HEADER DE COMANDO (Premium) */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">

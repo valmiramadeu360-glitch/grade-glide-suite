@@ -16,7 +16,23 @@ export default {
       fontFamily: {
         sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
       },
+      fontSize: {
+        xs: ["var(--font-caption)", { lineHeight: "1.5" }],
+        sm: ["var(--font-small)", { lineHeight: "1.5" }],
+        base: ["var(--font-body)", { lineHeight: "var(--line-body)" }],
+        lg: ["var(--font-heading)", { lineHeight: "var(--line-heading)" }],
+        xl: ["var(--font-heading)", { lineHeight: "var(--line-heading)" }],
+        "2xl": ["var(--font-title)", { lineHeight: "var(--line-title)" }],
+        "3xl": ["var(--font-display)", { lineHeight: "var(--line-title)" }],
+        caption: ["var(--font-caption)", { lineHeight: "1.5" }],
+        body: ["var(--font-body)", { lineHeight: "var(--line-body)" }],
+        title: ["var(--font-title)", { lineHeight: "var(--line-title)" }],
+      },
+      letterSpacing: { tight: "0", tighter: "0", normal: "0", wide: "0", wider: "0", widest: "0" },
+      spacing: { control: "var(--control-height)", "control-sm": "var(--control-small)", "control-lg": "var(--control-large)", "card-pad": "var(--card-padding)", nav: "var(--nav-height)", rail: "var(--rail-width)" },
+      boxShadow: { sm: "var(--shadow-card)", md: "var(--shadow-raised)" },
       colors: {
+        overlay: "hsl(var(--overlay) / <alpha-value>)",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

@@ -56,7 +56,7 @@ export default function CampusScholarships() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 pb-28 px-4 sm:px-6 pt-4 animate-in fade-in duration-500">
+    <div className="page-stack animate-in fade-in duration-500">
       <header className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/campus")} className="h-11 w-11 rounded-2xl shrink-0">
           <ArrowLeft className="h-5 w-5" />

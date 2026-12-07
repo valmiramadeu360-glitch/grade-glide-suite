@@ -134,7 +134,7 @@ export default function DisciplineDetail() {
   const disciplineColor = discipline.color || "#6366f1";
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4 animate-in fade-in duration-500 px-4 sm:px-6 pb-24 pt-3 overflow-x-hidden">
+    <div className="page-stack animate-in fade-in duration-500">
       
       {/* Alerta de Desconexão */}
       <div className={cn("transition-all duration-300 overflow-hidden", isOffline ? "h-12 opacity-150 mb-3" : "h-0 opacity-0 mb-0")}>

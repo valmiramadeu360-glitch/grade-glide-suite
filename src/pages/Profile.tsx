@@ -262,7 +262,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-500 pb-28 px-4 sm:px-6 overflow-x-hidden pt-4">
+    <div className="page-stack animate-in fade-in duration-500">
       
       {/* HEADER PREMIUM */}
       <header className="flex items-center justify-between pb-2">

@@ -12,6 +12,8 @@ import { AppDrawer } from "@/components/AppDrawer";
 import { EduAssistant } from "@/components/EduAssistant";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { cn } from "@/lib/utils";
+import { PageContainer, getPageLayout } from "@/components/layout/PageContainer";
+import { Button } from "@/components/ui/button";
 
 /**
  * Estrutura fixa do app (montada uma única vez, sem recarregar a cada navegação):
@@ -71,36 +73,36 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="relative min-h-[100dvh] bg-background text-foreground selection:bg-primary/20">
       <BottomNavigation />
 
-      <div className="flex min-h-[100dvh] flex-col lg:pl-20">
-        <header className="sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-16 items-center border-b border-border/30 bg-background/70 px-3 backdrop-blur-2xl sm:px-6">
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2">
+      <div className="app-frame flex min-h-[100dvh] min-w-0 flex-col">
+        <header className="app-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex items-center border-b border-border/30 bg-background/70 backdrop-blur-2xl">
+          <div className="app-header-inner flex min-w-0 items-center justify-between gap-1">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Abrir menu"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted/40 transition-all hover:bg-primary/10 hover:text-primary active:scale-90"
               >
                 <Menu className="h-5 w-5" />
-              </button>
+              </Button>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => navigate("/connect")}
-                className="flex min-w-0 flex-col items-start text-left"
+                className="h-auto min-w-0 flex-col items-start gap-0 p-0 text-left hover:bg-transparent"
                 aria-label="Ir para o Feed"
               >
-                <span className="text-[17px] font-extrabold leading-none tracking-tight text-primary">EduConect</span>
+                <span className="text-base font-extrabold leading-none tracking-tight text-primary">EduConect</span>
                 {subtitle && (
-                  <span className="mt-1 max-w-[46vw] truncate text-[11px] font-semibold leading-none text-muted-foreground sm:max-w-none">
+                  <span className="mt-1 block w-full max-w-32 truncate text-caption font-semibold leading-none text-muted-foreground sm:max-w-none">
                     {subtitle}
                   </span>
                 )}
-              </button>
+              </Button>
             </div>
 
             <div className="flex items-center gap-0.5 sm:gap-1">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => navigate("/messages")}
                 aria-label={hasUnreadMessages ? "Mensagens (há novas)" : "Mensagens"}
@@ -111,11 +113,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
               >
                 <MessageSquare className="h-5 w-5" />
                 {hasUnreadMessages && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background" />}
-              </button>
+              </Button>
 
               <NotificationsBell />
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => navigate("/profile")}
                 aria-label="Meu perfil"
@@ -125,15 +127,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <AvatarImage src={profile?.avatar_url ?? undefined} className="object-cover" />
                   <AvatarFallback className="bg-primary/10 text-primary"><User className="h-5 w-5" /></AvatarFallback>
                 </Avatar>
-              </button>
+              </Button>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-x-hidden">
-          <div className="mx-auto w-full max-w-7xl px-2.5 py-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-6 lg:px-8 lg:py-8 lg:pb-8">
+        <main className="min-w-0 flex-1">
+          <PageContainer variant={getPageLayout(location.pathname)}>
             {children}
-          </div>
+          </PageContainer>
         </main>
       </div>
 

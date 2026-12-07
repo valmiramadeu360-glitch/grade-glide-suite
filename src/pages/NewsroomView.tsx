@@ -125,7 +125,7 @@ export default function NewsroomView() {
   );
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 px-4 py-4 sm:py-6">
+    <div className="page-stack">
       <button
         onClick={() => navigate("/news")}
         className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground"

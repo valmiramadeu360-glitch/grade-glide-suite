@@ -179,7 +179,7 @@ export default function Feedback() {
 
   return (
 
-    <div className="max-w-3xl mx-auto p-4 space-y-6">
+    <div className="page-stack">
 
       <Button
         variant="ghost"

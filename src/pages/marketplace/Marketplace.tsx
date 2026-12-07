@@ -82,7 +82,7 @@ export default function Marketplace() {
   const activeFilters = [minPrice, maxPrice, condicao].filter(Boolean).length + (sort !== "recent" ? 1 : 0);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 animate-in fade-in duration-300">
+    <div className="page-stack animate-in fade-in duration-300">
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-black tracking-tight">Marketplace</h1>

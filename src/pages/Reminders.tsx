@@ -200,7 +200,7 @@ export default function Reminders() {
   const done = reminders.filter((r) => r.completed);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in duration-700 px-4 sm:px-6 pb-24 pt-6 overflow-x-hidden">
+    <div className="page-stack animate-in fade-in duration-700">
       
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-5 w-full sm:w-auto">

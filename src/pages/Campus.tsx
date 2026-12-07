@@ -43,7 +43,7 @@ export default function Campus() {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-500 pb-28 px-4 sm:px-6 pt-4 sm:pt-6">
+    <div className="page-stack animate-in fade-in duration-500">
       
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2">
         <div className="flex items-center gap-3">

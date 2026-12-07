@@ -26,10 +26,10 @@ const buttonVariants = cva(
           "bg-primary/10 text-primary hover:bg-primary/15",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-lg px-3 text-xs",
-        lg: "h-11 rounded-xl px-8",
-        icon: "h-10 w-10",
+        default: "h-control px-4 py-2",
+        sm: "h-control-sm rounded-lg px-3 text-xs",
+        lg: "h-control-lg rounded-xl px-8",
+        icon: "h-control w-control",
       },
     },
     defaultVariants: {
