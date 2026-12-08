@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTenant } from "@/hooks/useTenant";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,8 +40,8 @@ async function fetchPublicProfiles(
   if (userIds.length === 0) return map;
 
   const { data: profiles } = await db
-    .from("public_profiles")
-    .select("user_id, display_name, avatar_url, course_id")
+    .from("profiles")
+    .select("user_id, display_name, avatar_url, course_id, privacy_profile, hide_name, codename, is_anonymous")
     .in("user_id", userIds);
 
   const courseIds = [...new Set((profiles ?? []).map((p: any) => p.course_id).filter(Boolean))];
@@ -50,9 +53,9 @@ async function fetchPublicProfiles(
 
   for (const p of profiles ?? []) {
     map.set(p.user_id, {
-      full_name: p.display_name ?? null,
-      avatar_url: p.avatar_url ?? null,
-      course: p.course_id ? courseNames.get(p.course_id) ?? null : null,
+      full_name: p.privacy_profile === "private" ? null : (p.hide_name || p.is_anonymous ? p.codename : p.display_name) ?? null,
+      avatar_url: p.privacy_profile === "private" ? null : p.avatar_url ?? null,
+      course: p.privacy_profile === "private" ? null : p.course_id ? courseNames.get(p.course_id) ?? null : null,
     });
   }
   return map;
@@ -81,12 +84,41 @@ interface Message {
 
 export default function Messages() {
   const { user } = useAuth();
+  const { university } = useTenant();
+  const queryClient = useQueryClient();
+  const conversationKey = ["conversations", ...queryKeys.scope(user?.id, university?.id)] as const;
+  const selectedRef = useRef<string | null>(null);
+  const openRequest = useRef(0);
+  const searchRequest = useRef(0);
+  const [sending, setSending] = useState(false);
   const { toast } = useToast();
   
   const [activeTab, setActiveTab] = useState<"private" | "communities">("private");
 
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const conversationQuery = useInfiniteQuery({
+    queryKey: conversationKey,
+    enabled: !!user && !!university,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam, signal }): Promise<Conversation[]> => {
+      const { data, error } = await supabase.rpc("get_my_conversations", { _offset: pageParam, _limit: 30 }).abortSignal(signal);
+      if (error) throw error;
+      const rows = data ?? [];
+      const profiles = await fetchPublicProfiles(rows.map(row => row.user_id));
+      return rows.map(row => ({ ...row, unread_count: Number(row.unread_count),
+        full_name: profiles.get(row.user_id)?.full_name ?? null,
+        avatar_url: profiles.get(row.user_id)?.avatar_url ?? null,
+        course: profiles.get(row.user_id)?.course ?? null,
+      }));
+    },
+    getNextPageParam: (last, pages) => last.length === 30 ? pages.length * 30 : undefined,
+  });
+  const conversations = conversationQuery.data?.pages.flat() ?? [];
+  const loading = conversationQuery.isLoading;
+  function setConversations(update: (current: Conversation[]) => Conversation[]) {
+    queryClient.setQueryData<InfiniteData<Conversation[]>>(conversationKey, current => current ? { ...current, pages: current.pages.map(update) } : current);
+  }
+  const [hasOlderMessages, setHasOlderMessages] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -114,12 +146,8 @@ export default function Messages() {
   const cancelledRef = useRef(false);
   const secondsRef = useRef(0);
 
-  const { communities, loading: loadingCommunities } = useCommunities();
+  const { communities, loading: loadingCommunities } = useCommunities(activeTab === "communities");
   const [searchParams, setSearchParams] = useSearchParams();
-
-  useEffect(() => {
-    if (user) loadConversations();
-  }, [user]);
 
   // Chegada vinda do Marketplace ("Falar com o vendedor"):
   useEffect(() => {
@@ -138,128 +166,128 @@ export default function Messages() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // WebSocket em tempo real
+  // Updates reload only the conversations involved, never another tab.
   useEffect(() => {
     if (!user) return;
-    const channel = supabase
-      .channel('dm-realtime')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages' }, (payload) => {
-        const msg = payload.new as Message;
-        
-        if (msg.sender_id === user.id || msg.receiver_id === user.id) {
-          if (selectedUserId && (msg.sender_id === selectedUserId || msg.receiver_id === selectedUserId)) {
-            setMessages(prev => {
-              if (prev.find(m => m.id === msg.id)) return prev;
-              return [...prev, msg];
-            });
-            if (msg.receiver_id === user.id) {
-              supabase.from("direct_messages").update({ read_at: new Date().toISOString() }).eq("id", msg.id).then();
-            }
-          }
-          loadConversations();
-        }
-      })
+    const onMessage = async (payload: { new: unknown }) => {
+      const msg = payload.new as Message;
+      if (msg.sender_id !== user.id && msg.receiver_id !== user.id) return;
+      const partner = msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
+      await queryClient.invalidateQueries({ queryKey: ["message-history", ...queryKeys.scope(user.id, university?.id), partner] });
+      if (selectedRef.current === partner) {
+        setMessages(prev => prev.some(item => item.id === msg.id) ? prev : [...prev, msg]);
+        if (msg.receiver_id === user.id) await markConversationRead(partner);
+      }
+      await loadConversations();
+    };
+    const channel = supabase.channel(`dm-conversations-${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `receiver_id=eq.${user.id}` }, onMessage)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `sender_id=eq.${user.id}` }, onMessage)
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [user, selectedUserId]);
+    return () => { void supabase.removeChannel(channel); };
+  }, [user?.id, university?.id, queryClient]);
 
   async function loadConversations() {
-    if (!user) return;
-    try {
-      const { data: allMessages } = await supabase
-        .from("direct_messages")
-        .select("*")
-        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-        .order("created_at", { ascending: false });
+    return queryClient.invalidateQueries({ queryKey: conversationKey });
+  }
 
-      if (!allMessages || allMessages.length === 0) {
-        setConversations([]);
-        return;
-      }
-
-      const convMap = new Map<string, { last_message: string; last_message_at: string; unread_count: number }>();
-      for (const msg of allMessages) {
-        const partnerId = msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
-        if (!convMap.has(partnerId)) {
-          convMap.set(partnerId, {
-            last_message: msg.content,
-            last_message_at: msg.created_at,
-            unread_count: 0,
-          });
-        }
-        if (msg.receiver_id === user.id && !msg.read_at) {
-          const entry = convMap.get(partnerId)!;
-          entry.unread_count++;
-        }
-      }
-
-      const partnerIds = Array.from(convMap.keys());
-      const profileMap = await fetchPublicProfiles(partnerIds);
-
-      const convs: Conversation[] = partnerIds.map(pid => {
-        const conv = convMap.get(pid)!;
-        const profile = profileMap.get(pid);
-        return {
-          user_id: pid,
-          full_name: profile?.full_name ?? null,
-          avatar_url: profile?.avatar_url ?? null,
-          course: profile?.course ?? null,
-          ...conv,
-        };
-      });
-
-      convs.sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime());
-      setConversations(convs);
-    } finally {
-      setLoading(false);
+  async function markConversationRead(partnerId: string, expectedIds: string[] = []) {
+    if (!user) return false;
+    const { data, error } = await supabase.from("direct_messages").update({ read_at: new Date().toISOString() })
+      .eq("sender_id", partnerId).eq("receiver_id", user.id).is("read_at", null).select("id");
+    if (error) {
+      toast({ title: "Não foi possível confirmar a leitura", description: "Tente abrir a conversa novamente.", variant: "destructive" });
+      return false;
     }
+    if (expectedIds.length && !data?.length) {
+      const { data: remaining, error: verifyError } = await supabase.from("direct_messages").select("id")
+        .in("id", expectedIds).eq("receiver_id", user.id).is("read_at", null);
+      if (verifyError || remaining?.length) {
+        toast({ title: "A leitura ainda não foi salva", variant: "destructive" });
+        return false;
+      }
+    }
+    setConversations(prev => prev.map(c => c.user_id === partnerId ? { ...c, unread_count: 0 } : c));
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.unread(user.id) }),
+      queryClient.invalidateQueries({ queryKey: conversationKey }),
+      queryClient.invalidateQueries({ queryKey: ["message-history", ...queryKeys.scope(user.id, university?.id), partnerId] }),
+    ]);
+    return true;
   }
 
   async function openConversation(userId: string, prefill?: string, isMarketplace = false) {
     if (!user) return;
+    const request = ++openRequest.current;
+    selectedRef.current = userId;
     setSelectedUserId(userId);
+    setMessages([]);
+    setSelectedProfile(null);
     setLoadingMessages(true);
     setCheckingPermission(true);
+    setPermissionCheck(null);
     setIsMarketplaceContext(isMarketplace);
     setSearchQuery("");
     setSearchResults([]);
-    if (prefill) setNewMessage(prefill);
-
-    // Validação da privacidade (Instagram rules + Marketplace exception)
-    const check = await checkCanMessageUser(user.id, userId, isMarketplace);
-    setPermissionCheck(check);
-    setCheckingPermission(false);
-
-    const conv = conversations.find(c => c.user_id === userId);
-    if (conv) {
-      setSelectedProfile({ full_name: conv.full_name, avatar_url: conv.avatar_url, course: conv.course });
-    } else {
-      const profile = (await fetchPublicProfiles([userId])).get(userId);
+    setNewMessage(prefill ?? "");
+    try {
+      const check = await checkCanMessageUser(user.id, userId, isMarketplace);
+      if (request !== openRequest.current) return;
+      setPermissionCheck(check);
+      setCheckingPermission(false);
+      const profile = conversations.find(c => c.user_id === userId) ?? (await fetchPublicProfiles([userId])).get(userId);
+      if (request !== openRequest.current) return;
       if (profile) setSelectedProfile(profile);
+      const data = await queryClient.fetchQuery({
+        queryKey: ["message-history", ...queryKeys.scope(user.id, university?.id), userId],
+        queryFn: async ({ signal }) => {
+          const { data, error } = await supabase.from("direct_messages").select("*")
+            .or(`and(sender_id.eq.${user.id},receiver_id.eq.${userId}),and(sender_id.eq.${userId},receiver_id.eq.${user.id})`)
+            .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(30).abortSignal(signal);
+          if (error) throw error;
+          return [...(data ?? [])].reverse();
+        },
+      });
+      if (request !== openRequest.current) return;
+      setMessages(data);
+      setHasOlderMessages(data.length === 30);
+      await markConversationRead(userId, data.filter(m => m.receiver_id === user.id && !m.read_at).map(m => m.id));
+    } catch {
+      if (request === openRequest.current) toast({ title: "Não foi possível abrir a conversa", description: "Verifique sua conexão e tente novamente.", variant: "destructive" });
+    } finally {
+      if (request === openRequest.current) { setLoadingMessages(false); setCheckingPermission(false); }
     }
+  }
 
-    const { data } = await supabase
-      .from("direct_messages")
-      .select("*")
-      .or(`and(sender_id.eq.${user.id},receiver_id.eq.${userId}),and(sender_id.eq.${userId},receiver_id.eq.${user.id})`)
-      .order("created_at", { ascending: true });
+  async function loadOlderMessages() {
+    if (!user || !selectedUserId || loadingOlder) return;
+    const partner = selectedUserId;
+    const request = openRequest.current;
+    setLoadingOlder(true);
+    try {
+      const offset = messages.filter(m => !m.id.startsWith("temp-")).length;
+      const { data, error } = await supabase.from("direct_messages").select("*")
+        .or(`and(sender_id.eq.${user.id},receiver_id.eq.${partner}),and(sender_id.eq.${partner},receiver_id.eq.${user.id})`)
+        .order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + 29);
+      if (error) throw error;
+      if (request !== openRequest.current) return;
+      setMessages(prev => [...(data ?? []).reverse().filter(m => !prev.some(p => p.id === m.id)), ...prev]);
+      setHasOlderMessages(data?.length === 30);
+    } catch {
+      toast({ title: "Não foi possível carregar mensagens anteriores", variant: "destructive" });
+    } finally { setLoadingOlder(false); }
+  }
 
-    setMessages(data ?? []);
-    setLoadingMessages(false);
-
-    await supabase
-      .from("direct_messages")
-      .update({ read_at: new Date().toISOString() })
-      .eq("sender_id", userId)
-      .eq("receiver_id", user.id)
-      .is("read_at", null);
-      
-    setConversations(prev => prev.map(c => c.user_id === userId ? { ...c, unread_count: 0 } : c));
+  function closeConversation() {
+    openRequest.current++;
+    selectedRef.current = null;
+    setSelectedUserId(null);
+    if (recorderRef.current?.state === "recording") stopRecording(true);
   }
 
   async function handleSend() {
     const text = newMessage.trim();
-    if (!text || !selectedUserId || !user) return;
+    if (!text || !selectedUserId || !user || sending || checkingPermission || !permissionCheck?.allowed) return;
 
     // Bloqueia caso as regras de privacidade não permitam
     if (permissionCheck && !permissionCheck.allowed) {
@@ -271,6 +299,7 @@ export default function Messages() {
       return;
     }
     
+    setSending(true);
     setNewMessage("");
 
     const optimisticMsg: Message = {
@@ -284,27 +313,38 @@ export default function Messages() {
     
     setMessages(prev => [...prev, optimisticMsg]);
 
-    const { error } = await supabase.from("direct_messages").insert({
+    const { data, error } = await supabase.from("direct_messages").insert({
       sender_id: user.id,
       receiver_id: selectedUserId,
       content: text,
-    });
+    }).select().single();
 
     if (error) {
       toast({ title: "Falha na conexão", description: "A mensagem não foi enviada.", variant: "destructive" });
       setMessages(prev => prev.filter(m => m.id !== optimisticMsg.id));
+      setNewMessage(text);
+    } else if (data && selectedRef.current === data.receiver_id) {
+      setMessages(prev => [...prev.filter(m => m.id !== optimisticMsg.id && m.id !== data.id), data]);
+      await queryClient.invalidateQueries({ queryKey: ["message-history", ...queryKeys.scope(user.id, university?.id), data.receiver_id] });
+      await loadConversations();
     }
+    setSending(false);
   }
 
   async function handleSearch(query: string) {
+    const request = ++searchRequest.current;
     setSearchQuery(query);
-    if (query.trim().length < 2) { setSearchResults([]); return; }
+    if (!user || !university || query.trim().length < 2) { setSearchResults([]); setSearching(false); return; }
     setSearching(true);
     
     const { data } = await db
-      .from("public_profiles")
+      .from("profiles")
       .select("user_id, display_name, avatar_url, course_id")
-      .neq("user_id", user!.id)
+      .eq("university_id", university.id)
+      .eq("privacy_profile", "public")
+      .eq("hide_name", false)
+      .eq("is_anonymous", false)
+      .neq("user_id", user.id)
       .ilike("display_name", `%${query}%`)
       .limit(10);
 
@@ -316,6 +356,7 @@ export default function Messages() {
       for (const c of courses ?? []) courseNames.set(c.id, c.name);
     }
 
+    if (request !== searchRequest.current) return;
     setSearchResults(
       rows.map((p: any) => ({
         user_id: p.user_id,
@@ -335,10 +376,10 @@ export default function Messages() {
   }
 
   async function startRecording() {
-    if (permissionCheck && !permissionCheck.allowed) {
+    if (checkingPermission || !permissionCheck?.allowed) {
       toast({
         title: "Envio bloqueado",
-        description: permissionCheck.message || "Restrição de privacidade para este destinatário.",
+        description: permissionCheck?.message || "Restrição de privacidade para este destinatário.",
         variant: "destructive"
       });
       return;
@@ -388,7 +429,7 @@ export default function Messages() {
   }
 
   async function uploadVoiceNote(blob: Blob, seconds: number) {
-    if (!user || !selectedUserId) return;
+    if (!user || !selectedUserId || !permissionCheck?.allowed || checkingPermission) return;
     setSendingAudio(true);
     try {
       const path = `${user.id}/${crypto.randomUUID()}.webm`;
@@ -432,7 +473,7 @@ export default function Messages() {
         {/* Header Elegante */}
         <header className="flex items-center justify-between p-4 sm:px-6 bg-card/90 backdrop-blur-2xl border-b border-border/50 z-20 shadow-sm shrink-0">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="rounded-full h-11 w-11 bg-muted/40 hover:bg-muted transition-colors shrink-0" onClick={() => setSelectedUserId(null)}>
+            <Button variant="ghost" size="icon" className="rounded-full h-11 w-11 bg-muted/40 hover:bg-muted transition-colors shrink-0" onClick={closeConversation}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
             
@@ -472,6 +513,7 @@ export default function Messages() {
 
         {/* Área de Mensagens (WhatsApp Style) */}
         <ScrollArea className="flex-1 px-4 sm:px-6 py-6 bg-muted/10 relative" id="chat-container">
+          {hasOlderMessages && !loadingMessages && <Button variant="ghost" className="w-full" disabled={loadingOlder} onClick={loadOlderMessages}>{loadingOlder ? "Carregando..." : "Mensagens anteriores"}</Button>}
           {loadingMessages ? (
             <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
           ) : messages.length === 0 ? (
@@ -660,7 +702,8 @@ export default function Messages() {
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-3">Histórico Recente</p>
               )}
               
-              {conversations.length === 0 ? (
+              {conversationQuery.isError && <div className="text-center"><p className="mb-2 text-destructive">Não foi possível carregar suas conversas.</p><Button variant="outline" onClick={() => conversationQuery.refetch()}>Tentar novamente</Button></div>}
+              {!conversationQuery.isError && conversations.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4 bg-muted/10 rounded-[32px] border-2 border-dashed border-border/40 shadow-sm">
                   <div className="h-16 w-16 bg-card rounded-full flex items-center justify-center shadow-sm"><Search className="h-8 w-8 text-muted-foreground/50" /></div>
                   <div className="text-center px-6">
@@ -705,6 +748,7 @@ export default function Messages() {
                       </CardContent>
                     </Card>
                   ))}
+                  {conversationQuery.hasNextPage && <Button variant="outline" className="w-full" disabled={conversationQuery.isFetchingNextPage} onClick={() => conversationQuery.fetchNextPage()}>Mais conversas</Button>}
                 </div>
               )}
             </div>
