@@ -2,6 +2,11 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTenant } from "@/hooks/useTenant";
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { queryKeys, PAGE_SIZE } from "@/lib/queryKeys";
+import { groupVibes } from "@/lib/vibeGroups";
+import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -123,16 +128,36 @@ const POST_CATEGORY_ICONS: Record<string, any> = {
 
 export default function Connect() {
   const { user } = useAuth();
+  const { university } = useTenant();
+  const queryClient = useQueryClient();
+  const scope = queryKeys.scope(user?.id, university?.id);
+  const postsKey = ["feed", ...scope, "posts"] as const;
+  const vibesKey = ["feed", ...scope, "vibes"] as const;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [feedMode, setFeedMode] = useState<FeedMode>("for-you");
 
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [vibes, setVibes] = useState<Vibe[]>([]);
+  const postsQuery = useInfiniteQuery({
+    queryKey: postsKey,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => fetchPosts(pageParam, signal),
+    getNextPageParam: (lastPage, pages) => lastPage.length === PAGE_SIZE ? pages.length * PAGE_SIZE : undefined,
+    enabled: !!user && !!university,
+  });
+  const posts = useMemo(() => postsQuery.data?.pages.flat() ?? [], [postsQuery.data]);
+  function setPosts(update: (current: Post[]) => Post[]) {
+    queryClient.setQueryData<InfiniteData<Post[]>>(postsKey, current => current ? {
+      ...current, pages: current.pages.map(page => update(page)),
+    } : current);
+  }
+  const vibesQuery = useQuery({ queryKey: vibesKey, queryFn: ({ signal }) => fetchVibes(signal), enabled: !!user && !!university });
+  const [vibeNow, setVibeNow] = useState(Date.now);
+  const vibeGroups = useMemo(() => groupVibes(vibesQuery.data ?? [], vibeNow), [vibesQuery.data, vibeNow]);
+  const myVibeGroup = vibeGroups.find(group => group.userId === user?.id);
   const [comments, setComments] = useState<Comment[]>([]);
 
-  const [loading, setLoading] = useState(true);
+  const loading = postsQuery.isPending;
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [posting, setPosting] = useState(false);
 
@@ -208,10 +233,8 @@ export default function Connect() {
   useEffect(() => {
     if (!user) return;
     loadProfile();
-    loadPosts();
-    loadVibes();
     loadRoles();
-  }, [user]);
+  }, [user?.id, university?.id]);
 
   useEffect(() => {
     const postId = searchParams.get("post");
@@ -282,15 +305,21 @@ export default function Connect() {
   }
 
   async function loadPosts() {
-    if (!user) return;
-    setLoading(true);
+    return queryClient.invalidateQueries({ queryKey: postsKey });
+  }
+
+  async function fetchPosts(offset: number, signal: AbortSignal): Promise<Post[]> {
+    if (!user) return [];
     let profilesById = new Map<string, Profile>();
     try {
       const { data, error } = await supabase
         .from("posts")
         .select("*")
         .or("tag.neq.Vibe,tag.is.null")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + PAGE_SIZE - 1)
+        .abortSignal(signal);
 
       if (error) throw error;
 
@@ -312,6 +341,9 @@ export default function Connect() {
             fetchProfilesByIds(postList.map((post) => post.user_id)),
           ]);
 
+        for (const result of [likesResult, savesResult, likesCountResult, commentsCountResult]) {
+          if (result.error) throw result.error;
+        }
         likedIds = new Set(likesResult.data?.map((item) => item.post_id) ?? []);
         savedIds = new Set(savesResult.data?.map((item) => item.post_id) ?? []);
 
@@ -334,7 +366,7 @@ export default function Connect() {
         profiles: profilesById.get(post.user_id) ?? null,
       }));
 
-      setPosts(normalized);
+      return normalized;
     } catch (error) {
       console.error("Erro ao carregar posts:", error);
       toast({
@@ -342,13 +374,16 @@ export default function Connect() {
         description: "Tente atualizar a página.",
         variant: "destructive",
       });
-    } finally {
-      setLoading(false);
+      throw error;
     }
   }
 
   async function loadVibes() {
-    if (!user) return;
+    return queryClient.invalidateQueries({ queryKey: vibesKey });
+  }
+
+  async function fetchVibes(signal: AbortSignal): Promise<Vibe[]> {
+    if (!user) return [];
     try {
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase
@@ -356,17 +391,24 @@ export default function Connect() {
         .select("*")
         .eq("tag", "Vibe")
         .gte("created_at", since)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .abortSignal(signal);
 
       if (error) throw error;
 
       const vibeList = data ?? [];
       const profiles = await fetchProfilesByIds(vibeList.map((vibe) => vibe.user_id));
-      setVibes(vibeList.map((vibe) => ({ ...vibe, profiles: profiles.get(vibe.user_id) ?? null })));
+      return vibeList.map((vibe) => ({ ...vibe, profiles: profiles.get(vibe.user_id) ?? null }));
     } catch (error) {
       console.error("Erro ao carregar Vibes:", error);
+      throw error;
     }
   }
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setVibeNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   function openComposer(vibe = false) {
     resetComposer();
@@ -802,48 +844,29 @@ export default function Connect() {
   function renderVibes() {
     return (
       <section className="mb-6">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h2 className="text-base font-semibold">Status</h2>
-            <p className="text-xs text-muted-foreground">Compartilhe algo que está acontecendo agora.</p>
-          </div>
-        </div>
-
+        <h2 className="mb-3 text-base font-semibold">Vibes</h2>
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex gap-3 pb-2">
-            <button type="button" onClick={() => openComposer(true)} className="w-[76px] shrink-0 text-left">
-              <div className="relative h-[76px] w-[76px] rounded-full p-[3px] border-2 border-dashed border-primary/50">
-                <Avatar className="h-full w-full">
-                  <AvatarImage src={myAvatar ?? undefined} className="object-cover" />
-                  <AvatarFallback>Eu</AvatarFallback>
-                </Avatar>
-                <span className="absolute bottom-0 right-0 h-6 w-6 rounded-full bg-primary text-primary-foreground border-2 border-background flex items-center justify-center">
-                  <Plus className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <p className="mt-2 text-[10px] text-center font-medium">Seu status</p>
-            </button>
-
-            {vibes.map((vibe) => (
-              <button type="button" key={vibe.id} onClick={() => handleVibeClick(vibe)} className="w-[76px] shrink-0 text-left">
-                <div className="relative">
-                  <div className="h-[76px] w-[76px] rounded-full overflow-hidden border-[3px] border-primary bg-muted">
-                    {vibe.media_url ? (
-                      <img src={vibe.media_url} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="h-full w-full p-2 flex items-center justify-center text-center text-[10px] font-medium">
-                        {vibe.content.slice(0, 50)}
-                      </div>
-                    )}
-                  </div>
-                  <Avatar className="absolute -bottom-2 left-1/2 -translate-x-1/2 h-7 w-7 border-2 border-background">
-                    <AvatarImage src={vibe.profiles?.avatar_url ?? undefined} />
-                    <AvatarFallback>{getProfileInitials(vibe.profiles)}</AvatarFallback>
-                  </Avatar>
-                </div>
-                <p className="mt-3 text-[10px] text-center truncate">{vibe.profiles?.full_name || "Estudante"}</p>
-              </button>
-            ))}
+            <div className="relative w-[76px] shrink-0">
+              <Button variant="ghost" aria-label={myVibeGroup ? "Ver meus Vibes" : "Criar Vibe"}
+                onClick={() => myVibeGroup ? handleVibeClick(myVibeGroup.items[0]) : openComposer(true)}
+                className={cn("h-[76px] w-[76px] rounded-full border-2 p-[3px]", myVibeGroup ? "border-primary" : "border-dashed border-primary/50")}>
+                <Avatar className="h-full w-full"><AvatarImage src={myAvatar ?? undefined} className="object-cover" /><AvatarFallback>Eu</AvatarFallback></Avatar>
+              </Button>
+              <Button size="icon" aria-label="Adicionar Vibe" onClick={() => openComposer(true)} className="absolute bottom-6 right-0 h-7 w-7 rounded-full border-2 border-background"><Plus className="h-4 w-4" /></Button>
+              <p className="mt-2 text-center text-[10px] font-medium">Seus Vibes{myVibeGroup ? ` (${myVibeGroup.items.length})` : ""}</p>
+            </div>
+            {vibeGroups.filter(group => group.userId !== user?.id).map(group => {
+              const vibe = group.items[group.items.length - 1];
+              return (
+                <Button variant="ghost" key={group.userId} onClick={() => handleVibeClick(group.items[0])}
+                  aria-label={`Ver Vibes de ${vibe.profiles?.full_name || "estudante"} (${group.items.length})`}
+                  className="h-auto w-[76px] shrink-0 flex-col gap-2 p-0 hover:bg-transparent">
+                  <Avatar className="h-[76px] w-[76px] border-[3px] border-primary"><AvatarImage src={vibe.profiles?.avatar_url ?? undefined} /><AvatarFallback>{getProfileInitials(vibe.profiles)}</AvatarFallback></Avatar>
+                  <span className="w-full truncate text-center text-[10px]">{vibe.profiles?.full_name || "Estudante"}{group.items.length > 1 ? ` (${group.items.length})` : ""}</span>
+                </Button>
+              );
+            })}
           </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
@@ -1466,6 +1489,9 @@ export default function Connect() {
       );
     }
 
+    if (postsQuery.isError && !posts.length) {
+      return <div className="py-10 text-center"><p className="mb-3 text-muted-foreground">Não foi possível carregar o feed.</p><Button variant="outline" onClick={() => postsQuery.refetch()}>Tentar novamente</Button></div>;
+    }
     if (filteredPosts.length === 0) {
       return (
         <Card>
@@ -1495,6 +1521,8 @@ export default function Connect() {
     return (
       <div className="space-y-4">
         {filteredPosts.map((post) => renderPostCard(post))}
+        {postsQuery.hasNextPage && <Button variant="outline" className="w-full" disabled={postsQuery.isFetchingNextPage} onClick={() => postsQuery.fetchNextPage()}>{postsQuery.isFetchingNextPage ? <Loader2 className="h-4 w-4 animate-spin" /> : "Carregar mais"}</Button>}
+        {postsQuery.isFetchNextPageError && <p className="text-center text-sm text-destructive">Não foi possível carregar mais publicações. Tente novamente.</p>}
       </div>
     );
   }
@@ -1567,10 +1595,15 @@ export default function Connect() {
 
   function renderVibeDialog() {
     if (!viewingVibe) return null;
-
+    const items = vibeGroups.find(group => group.userId === viewingVibe.user_id)?.items ?? [];
+    const index = items.findIndex(item => item.id === viewingVibe.id);
     return (
       <Dialog open={!!viewingVibe} onOpenChange={(open) => !open && setViewingVibe(null)}>
         <DialogContent className="max-w-lg p-0 overflow-hidden">
+          <DialogHeader className="sr-only"><DialogTitle>Vibes</DialogTitle><DialogDescription>Momentos de {viewingVibe.profiles?.full_name || "estudante"}</DialogDescription></DialogHeader>
+          <div className="flex gap-1 px-4 pt-4" aria-label={`Vibe ${index + 1} de ${items.length}`}>
+            {items.map((item, position) => <div key={item.id} className={cn("h-1 flex-1 rounded-full", position <= index ? "bg-primary" : "bg-muted")} />)}
+          </div>
           <div className="relative">
             {viewingVibe.media_url ? (
               <img src={viewingVibe.media_url} alt="" className="w-full max-h-[65vh] object-cover" />
@@ -1603,6 +1636,10 @@ export default function Connect() {
             {viewingVibe.media_url && viewingVibe.content && (
               <p className="text-sm whitespace-pre-wrap mt-4">{viewingVibe.content}</p>
             )}
+            <div className="mt-4 flex justify-between gap-3">
+              <Button variant="outline" disabled={index <= 0} onClick={() => { const previous = items[index - 1]; if (previous) setViewingVibe(previous); }}>Anterior</Button>
+              <Button onClick={() => { const next = items[index + 1]; setViewingVibe(next ?? null); }}>{index < items.length - 1 ? "Próximo" : "Concluir"}</Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
@@ -1611,12 +1648,7 @@ export default function Connect() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div
-        className="flex items-center justify-center overflow-hidden transition-[height] duration-200"
-        style={{ height: ptr.refreshing ? 48 : ptr.pull }}
-      >
-        <Loader2 className={cn("h-6 w-6 text-primary", (ptr.refreshing || ptr.ready) && "animate-spin")} />
-      </div>
+      <PullToRefreshIndicator {...ptr} />
       <div className="w-full min-w-0">
         {renderVibes()}
         {renderFeedHeader()}

@@ -1,15 +1,14 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useState, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Menu, MessageSquare, User } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useUnreadMessages } from "@/hooks/useUnreadMessages";
 import { useTenant } from "@/hooks/useTenant";
 import { useTheme } from "@/hooks/useTheme";
 import { useSemester } from "@/hooks/useSemester";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { AppDrawer } from "@/components/AppDrawer";
-import { EduAssistant } from "@/components/EduAssistant";
+const EduAssistant = lazy(() => import("@/components/EduAssistant").then(module => ({ default: module.EduAssistant })));
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { cn } from "@/lib/utils";
 import { PageContainer, getPageLayout } from "@/components/layout/PageContainer";
@@ -24,48 +23,18 @@ import { Button } from "@/components/ui/button";
 export function AppLayout({ children }: { children: ReactNode }) {
   const { mode, primaryColor } = useTheme();
   const { currentLabel } = useSemester();
-  const { user } = useAuth();
   const { profile, university } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
-  const userId = user?.id ?? null;
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
+  const hasUnreadMessages = useUnreadMessages();
 
   // Cor da barra de status do navegador/PWA acompanha o tema.
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", mode === "dark" ? "#030712" : "#f8fafc");
   }, [mode, primaryColor]);
-
-  // Mensagens novas em tempo real (um único canal enquanto o app estiver aberto).
-  useEffect(() => {
-    if (!userId) return;
-    const channel = supabase
-      .channel(`dm_alerts_${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "direct_messages", filter: `receiver_id=eq.${userId}` },
-        () => setHasUnreadMessages(true),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [userId]);
-
-  // Reconfere o indicador ao navegar (por exemplo, depois de ler as mensagens).
-  useEffect(() => {
-    if (!userId) return;
-    supabase
-      .from("direct_messages")
-      .select("id")
-      .eq("receiver_id", userId)
-      .is("read_at", null)
-      .limit(1)
-      .then(({ data }) => setHasUnreadMessages((data?.length ?? 0) > 0));
-  }, [userId, location.pathname]);
 
   const subtitle = [university?.acronym, currentLabel].filter(Boolean).join(" • ");
 
@@ -140,7 +109,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </div>
 
       <AppDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
-      <EduAssistant />
+      <Suspense fallback={null}><EduAssistant /></Suspense>
     </div>
   );
 }

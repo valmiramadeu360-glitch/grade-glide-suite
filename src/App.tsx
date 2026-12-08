@@ -8,41 +8,41 @@ import { TenantProvider, useTenant } from "@/hooks/useTenant";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { SemesterProvider } from "@/hooks/useSemester";
 import { AppLayout } from "@/components/AppLayout";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 // Importação das Páginas
-import Auth from "./pages/Auth";
-import Dashboard from "./pages/Dashboard";
-import Disciplines from "./pages/Disciplines";
-import DisciplineDetail from "./pages/DisciplineDetail";
-import Reminders from "./pages/Reminders";
-import Settings from "./pages/Settings";
-import Profile from "./pages/Profile";
-import Feedback from "./pages/Feedback";
-import Connect from "./pages/Connect";
-import Messages from "./pages/Messages";
-import Campus from "./pages/Campus";
-import Ru from "./pages/Ru";
-import { CampusMap } from "@/components/Campus/CampusMap";
-import CampusLibrary from "./pages/campus/Library";
-import CampusTransport from "./pages/campus/Transport";
-import CampusScholarships from "./pages/campus/Scholarships";
-import NotFound from "./pages/NotFound";
-import Marketplace from "./pages/marketplace/Marketplace";
-import News from "./pages/News";
-import NewsroomView from "./pages/NewsroomView";
-import ListingDetail from "./pages/marketplace/ListingDetail";
-import ShopPage from "./pages/marketplace/ShopPage";
-import MyShop from "./pages/marketplace/MyShop";
-import AdminDashboard from "./pages/AdminDashboard";
-import AdminInstitutions from "./pages/AdminInstitutions";
-import Assistant from "./pages/Assistant";
-import ResetPassword from "./pages/ResetPassword";
-import Community from "./pages/Community";
-import Communities from "./pages/Communities";
-import { UniversityOnboarding } from "./pages/UniversityOnboarding";
+const Auth = lazy(() => import("./pages/Auth"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Disciplines = lazy(() => import("./pages/Disciplines"));
+const DisciplineDetail = lazy(() => import("./pages/DisciplineDetail"));
+const Reminders = lazy(() => import("./pages/Reminders"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Feedback = lazy(() => import("./pages/Feedback"));
+const Connect = lazy(() => import("./pages/Connect"));
+const Messages = lazy(() => import("./pages/Messages"));
+const Campus = lazy(() => import("./pages/Campus"));
+const Ru = lazy(() => import("./pages/Ru"));
+const CampusMap = lazy(() => import("@/components/Campus/CampusMap").then(module => ({ default: module.CampusMap })));
+const CampusLibrary = lazy(() => import("./pages/campus/Library"));
+const CampusTransport = lazy(() => import("./pages/campus/Transport"));
+const CampusScholarships = lazy(() => import("./pages/campus/Scholarships"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Marketplace = lazy(() => import("./pages/marketplace/Marketplace"));
+const News = lazy(() => import("./pages/News"));
+const NewsroomView = lazy(() => import("./pages/NewsroomView"));
+const ListingDetail = lazy(() => import("./pages/marketplace/ListingDetail"));
+const ShopPage = lazy(() => import("./pages/marketplace/ShopPage"));
+const MyShop = lazy(() => import("./pages/marketplace/MyShop"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
+const Assistant = lazy(() => import("./pages/Assistant"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Community = lazy(() => import("./pages/Community"));
+const Communities = lazy(() => import("./pages/Communities"));
+const UniversityOnboarding = lazy(() => import("./pages/UniversityOnboarding").then(module => ({ default: module.UniversityOnboarding })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -127,7 +127,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (needsOnboarding) return <Navigate to="/onboarding" replace />;
 
-  return <AppLayout>{children}</AppLayout>;
+  return <AppLayout><Suspense fallback={<div className="flex justify-center py-16" role="status" aria-label="Carregando página"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary" /></div>}>{children}</Suspense></AppLayout>;
 }
 
 /**
@@ -205,6 +205,7 @@ const App = () => (
           <AuthProvider>
             <TenantProvider>
               <SemesterProvider>
+                <Suspense fallback={<FullScreenLoader label="Carregando..." />}>
                 <Routes>
                   {/* Rotas de Acesso */}
                   <Route path="/auth" element={<PublicRoute><Auth /></PublicRoute>} />
@@ -259,6 +260,7 @@ const App = () => (
                   {/* Fallback de Erro */}
                   <Route path="*" element={<NotFound />} />
                 </Routes>
+                </Suspense>
 
                 <Toaster />
                 <Sonner

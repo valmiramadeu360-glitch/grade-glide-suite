@@ -1,4 +1,10 @@
 # Feed EduConect
+- [ ] Carregar código por tela e manter consultas em memória isoladas por estudante/universidade.
+- [ ] Paginar Feed e Mercado; compartilhar atualização por gesto em Notícias, Mercado e Comunidades.
+- [ ] Persistir leitura de mensagens e sincronizar indicadores sem consulta a cada navegação.
+- [ ] Consolidar denúncias existentes de posts e anúncios; persistir decisões sem erros silenciosos.
+- [ ] Agrupar Vibes por autor e permitir percorrer todos os momentos de cada estudante.
+- [ ] Validar estes ajustes com testes e navegação autenticada.
 - [ ] Centralizar cores, tipografia, espaçamento e larguras em um sistema visual único.
 - [ ] Migrar contêineres das abas e telas secundárias, sem alterar os fluxos de dados.
 - [ ] Verificar navegação autenticada em celular, tablet e desktop e corrigir sobreposições.

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface AuthContextType {
   user: User | null;
@@ -13,6 +14,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // 2. Ouvinte de estado global (Crucial para multi-abas e renovação de token)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+      if (_event === "SIGNED_OUT") queryClient.clear();
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
       setLoading(false);
@@ -73,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     try {
+      queryClient.clear();
       setLoading(true);
       
       // Sincronização offline: avisamos o usuário se o logout for apenas local

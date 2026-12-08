@@ -22,6 +22,20 @@
       "when": 1796696450878,
       "tag": "0002_scope_reference_data_to_university",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796697834792,
+      "tag": "0003_persist_direct_message_read_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796697948383,
+      "tag": "0004_load_conversation_summaries_on_demand",
+      "breakpoints": true
     }
   ]
 }

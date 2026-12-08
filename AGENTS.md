@@ -3,3 +3,5 @@
 - Keep rejected journal applications as historical records and create a separate pending channel for each new submission; this preserves moderation decisions without blocking future proposals.
 - Define visual tokens in src/styles/tokens.css and shared layout rules in src/styles/layout.css; a single source avoids divergent spacing, typography and themes.
 - AppLayout owns PageContainer and selects a semantic width variant by route; child pages must not add another outer gutter or navigation clearance.
+- Load route pages lazily and keep page data in account-and-university-scoped TanStack Query caches; clear caches on account changes to avoid cross-account reuse.
+- Keep unread-message state in a shared query and invalidate it after confirmed read receipts or realtime events; navigation alone must not refetch it.

@@ -3626,6 +3626,15 @@ export type Database = {
           name: string
         }[]
       }
+      get_my_conversations: {
+        Args: { _limit?: number; _offset?: number }
+        Returns: {
+          last_message: string
+          last_message_at: string
+          unread_count: number
+          user_id: string
+        }[]
+      }
       get_post_poll_totals: {
         Args: { _poll_id: string }
         Returns: {
