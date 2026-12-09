@@ -47,7 +47,8 @@ export default function ListingDetail() {
   async function onFav() {
     if (!user || !listing) return;
     setIsFav(!isFav);
-    await toggleFavorite(user.id, listing.id, isFav);
+    try { await toggleFavorite(user.id, listing.id, isFav); }
+    catch { setIsFav(isFav); toast({ title: "Não foi possível atualizar favorito", variant: "destructive" }); }
   }
 
   async function sendReport() {

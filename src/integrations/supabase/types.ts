@@ -3642,6 +3642,13 @@ export type Database = {
           votes: number
         }[]
       }
+      get_shop_favorite_totals: {
+        Args: { _shop_id: string }
+        Returns: {
+          favorite_count: number
+          listing_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3677,6 +3684,10 @@ export type Database = {
       }
       register_listing_view: {
         Args: { _listing_id: string }
+        Returns: undefined
+      }
+      resolve_moderation_report: {
+        Args: { _kind: string; _remove: boolean; _report_id: string }
         Returns: undefined
       }
       restaurant_in_my_university: {

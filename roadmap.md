@@ -1,17 +1,8 @@
-# Feed EduConect
-- [ ] Carregar código por tela e manter consultas em memória isoladas por estudante/universidade.
-- [ ] Paginar Feed e Mercado; compartilhar atualização por gesto em Notícias, Mercado e Comunidades.
-- [ ] Persistir leitura de mensagens e sincronizar indicadores sem consulta a cada navegação.
-- [ ] Consolidar denúncias existentes de posts e anúncios; persistir decisões sem erros silenciosos.
-- [ ] Agrupar Vibes por autor e permitir percorrer todos os momentos de cada estudante.
-- [ ] Validar estes ajustes com testes e navegação autenticada.
-- [ ] Centralizar cores, tipografia, espaçamento e larguras em um sistema visual único.
-- [ ] Migrar contêineres das abas e telas secundárias, sem alterar os fluxos de dados.
-- [ ] Verificar navegação autenticada em celular, tablet e desktop e corrigir sobreposições.
-- [ ] Proteger os três achados do campus: informações coletivas somente na mesma universidade, dados pessoais somente ao autor/admin.
-- [ ] Permitir nova proposta de jornal após recusa, preservando o histórico e exibindo a decisão.
-- [ ] Validar o envio e corrigir os achados de segurança listados.
-- [ ] Atualizar apresentação do feed conforme referência: Vibes, publicação rápida, filtros e salvos apenas no menu.
-- [ ] Permitir criar e editar publicações/Vibes com edição local de imagem, filtros, sobreposição e referência musical.
-- [ ] Tornar ranking inicial acadêmico, explicável e testado, respeitando o isolamento atual.
-- [ ] Verificar o fluxo com sessão real; bloqueado até existir uma conta da pessoa solicitante no app.
+# Correções de fluidez e consistência
+- [ ] Conversa em tela cheia, sem barras globais ou assistente sobreposto, com digitação compacta.
+- [ ] Consolidar denúncias reais de posts/anúncios e confirmar persistência das decisões.
+- [ ] Mostrar totais de favoritos sem expor identidade de compradores.
+- [ ] Remover cache antigo do PWA com substituição segura do worker; manter instalação.
+- [ ] Completar atualização por gesto em Notícias, Mercado e Comunidades.
+- [ ] Validar leitura de mensagens, Vibes, troca entre abas e correções com testes e sessão autenticada.
+- [ ] Continuar auditoria em partes separadas (aguarda próxima solicitação; não integra alterações automáticas).

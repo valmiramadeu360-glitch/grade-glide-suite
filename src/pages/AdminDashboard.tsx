@@ -37,7 +37,7 @@ const BADGE_ROLES: Record<string, { label: string; icon: any }> = {
   project: { label: "Projeto/Centro Acadêmico", icon: FlaskConical },
 };
 
-const REPORT_TARGET_LABEL: Record<string, string> = { comment: "Comentário", user: "Usuário", message: "Mensagem" };
+const REPORT_TARGET_LABEL: Record<string, string> = { listing: "Anúncio" };
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -147,9 +147,10 @@ export default function AdminDashboard() {
         supabase.from("profiles").select("*", { count: "exact", head: true }),
         supabase.from("feedbacks").select("*", { count: "exact", head: true }),
         supabase.from("post_reports").select("*", { count: "exact", head: true }).eq("status", "pending"),
-        (supabase as any).from("content_reports").select("*", { count: "exact", head: true }).eq("status", "pending"),
+        supabase.from("listing_reports").select("*", { count: "exact", head: true }).eq("status", "pendente"),
         (supabase as any).from("news_channels").select("*", { count: "exact", head: true }).eq("status", "pending"),
       ]);
+      for (const result of [uRes, fRes, rPostRes, rContentRes, jRes]) { if (result.error) throw result.error; }
       setMetrics({
         users: uRes.count || 0,
         feedbacks: fRes.count || 0,
@@ -157,7 +158,7 @@ export default function AdminDashboard() {
         journals: jRes.count || 0,
       });
     } catch (e) {
-      console.error("Erro ao carregar métricas admin:", e);
+      toast({ title: "Não foi possível carregar os indicadores", description: "Tente abrir o painel novamente.", variant: "destructive" });
     } finally {
       setInitialLoading(false);
     }
@@ -219,33 +220,16 @@ export default function AdminDashboard() {
   async function loadAllReports() {
     setLoadingTab(true);
     try {
-      const { data: rPosts } = await supabase.from("post_reports").select("*, posts(*)").eq("status", "pending");
-      setReports(rPosts || []);
-
-      const { data: cReports } = await (supabase as any).from("content_reports").select("*").eq("status", "pending").order("created_at", { ascending: false });
-      const list: any[] = cReports || [];
-      const commentIds = list.filter((r) => r.target_type === "comment").map((r) => r.target_id);
-      const userIds = list.filter((r) => r.target_type === "user").map((r) => r.target_id);
-      const messageIds = list.filter((r) => r.target_type === "message").map((r) => r.target_id);
-
-      const [comments, users, messages] = await Promise.all([
-        commentIds.length ? supabase.from("post_comments").select("id,content,user_id").in("id", commentIds) : Promise.resolve({ data: [] as any[] }),
-        userIds.length ? supabase.from("profiles").select("user_id,full_name").in("user_id", userIds) : Promise.resolve({ data: [] as any[] }),
-        messageIds.length ? supabase.from("direct_messages").select("id,content,sender_id").in("id", messageIds) : Promise.resolve({ data: [] as any[] }),
+      const [posts, listings] = await Promise.all([
+        supabase.from("post_reports").select("*, posts(*)").eq("status", "pending").order("created_at", { ascending: false }),
+        supabase.from("listing_reports").select("*, listings(titulo, descricao)").eq("status", "pendente").order("created_at", { ascending: false }),
       ]);
-
-      const commentMap = new Map((comments.data ?? []).map((c: any) => [c.id, c]));
-      const userMap = new Map((users.data ?? []).map((u: any) => [u.user_id, u]));
-      const messageMap = new Map((messages.data ?? []).map((m: any) => [m.id, m]));
-
-      setContentReports(list.map((r) => ({
-        ...r,
-        _preview:
-          r.target_type === "comment" ? commentMap.get(r.target_id)?.content
-          : r.target_type === "user" ? userMap.get(r.target_id)?.full_name
-          : r.target_type === "message" ? messageMap.get(r.target_id)?.content
-          : null,
-      })));
+      if (posts.error) throw posts.error;
+      if (listings.error) throw listings.error;
+      setReports(posts.data ?? []);
+      setContentReports((listings.data ?? []).map(r => ({ ...r, target_type: "listing", reason: r.motivo, _preview: r.listings?.titulo ?? "Anúncio indisponível" })));
+    } catch {
+      toast({ title: "Não foi possível carregar denúncias", variant: "destructive" });
     } finally { setLoadingTab(false); }
   }
 
@@ -695,29 +679,21 @@ export default function AdminDashboard() {
   }
 
   async function handleResolveReport(reportId: string, action: "ignore" | "delete_post", postId?: string) {
-    if (action === "delete_post" && postId) {
-      await supabase.from("posts").delete().eq("id", postId);
-    }
-    const { error } = await supabase.from("post_reports").update({ status: "resolved" }).eq("id", reportId);
-    if (!error) {
-      setReports((prev) => prev.filter((r) => r.id !== reportId));
-      loadMetrics();
-      toast({ title: action === "delete_post" ? "Post removido e denúncia resolvida" : "Denúncia ignorada" });
-    }
+    if (action === "delete_post" && !window.confirm("Excluir esta publicação? Esta ação não pode ser desfeita.")) return;
+    const { error } = await supabase.rpc("resolve_moderation_report", { _kind: "post", _report_id: reportId, _remove: action === "delete_post" });
+    if (error) { toast({ title: "Não foi possível concluir a decisão", variant: "destructive" }); return; }
+    setReports(prev => prev.filter(r => r.id !== reportId && (action !== "delete_post" || r.post_id !== postId)));
+    await loadMetrics();
+    toast({ title: action === "delete_post" ? "Publicação removida" : "Denúncia encerrada" });
   }
 
   async function handleResolveContentReport(report: any, action: "dismiss" | "delete_content") {
-    if (action === "delete_content") {
-      if (report.target_type === "comment") await supabase.from("post_comments").delete().eq("id", report.target_id);
-      else if (report.target_type === "message") await supabase.from("direct_messages").delete().eq("id", report.target_id);
-      else if (report.target_type === "user") await supabase.from("profiles").update({ is_banned: true }).eq("user_id", report.target_id);
-    }
-    const { error } = await (supabase as any).from("content_reports").update({ status: "resolved" }).eq("id", report.id);
-    if (!error) {
-      setContentReports((prev) => prev.filter((r) => r.id !== report.id));
-      loadMetrics();
-      toast({ title: action === "delete_content" ? "Conteúdo removido e denúncia encerrada" : "Denúncia dispensada" });
-    }
+    if (action === "delete_content" && !window.confirm("Retirar este anúncio da vitrine? Ele ficará pausado.")) return;
+    const { error } = await supabase.rpc("resolve_moderation_report", { _kind: "listing", _report_id: report.id, _remove: action === "delete_content" });
+    if (error) { toast({ title: "Não foi possível concluir a decisão", variant: "destructive" }); return; }
+    await loadAllReports();
+    await loadMetrics();
+    toast({ title: action === "delete_content" ? "Anúncio retirado da vitrine" : "Denúncia encerrada" });
   }
 
   async function handleSendPromo() {
@@ -1650,7 +1626,7 @@ export default function AdminDashboard() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                         <Button size="sm" variant="outline" className="flex-1 sm:flex-none h-9 text-xs font-bold rounded-xl" onClick={() => handleResolveContentReport(r, "dismiss")}>Ignorar</Button>
-                        <Button size="sm" variant="destructive" className="flex-1 sm:flex-none h-9 text-xs font-black rounded-xl" onClick={() => handleResolveContentReport(r, "delete_content")}>Excluir Conteúdo</Button>
+                        <Button size="sm" variant="destructive" className="flex-1 sm:flex-none h-9 text-xs font-black rounded-xl" onClick={() => handleResolveContentReport(r, "delete_content")}>Retirar anúncio</Button>
                       </div>
                     </CardContent>
                   </Card>

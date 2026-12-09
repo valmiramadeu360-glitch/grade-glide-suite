@@ -22,6 +22,17 @@
 .page-container :where(header, .flex) > :where(div) { min-width: 0; }
 .app-dialog { max-height: calc(100dvh - 2 * var(--dialog-gutter) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 .app-chat { height: calc(100dvh - var(--header-height) - var(--page-top) - var(--page-bottom) - env(safe-area-inset-top, 0px)); min-height: 18rem; }
+.conversation-page { max-width: 100%; padding: 0; }
+.conversation-page .app-chat {
+  height: var(--chat-viewport-height, 100dvh);
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.chat-composer textarea { field-sizing: content; }
 .app-tabs { max-width: 100%; overflow-x: auto; justify-content: flex-start; }
 .app-tabs > [role="tab"] { flex-shrink: 0; }
 @media (min-width: 1024px) {

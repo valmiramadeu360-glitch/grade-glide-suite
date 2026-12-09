@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useCommunities, Community } from "@/hooks/useCommunities";
 import { useTenant } from "@/hooks/useTenant";
 import { useAuth } from "@/hooks/useAuth";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -60,6 +62,7 @@ export default function Communities() {
   const { toast } = useToast();
   const { communities, loading, reload } = useCommunities();
   const { university } = useTenant();
+  const ptr = usePullToRefresh(reload);
 
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<"all" | "official" | "groups">("all");
@@ -148,6 +151,7 @@ export default function Communities() {
 
   return (
     <div className="page-stack animate-in fade-in duration-500">
+      <PullToRefreshIndicator {...ptr} />
       {/* Cabeçalho */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>

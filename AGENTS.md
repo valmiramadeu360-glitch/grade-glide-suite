@@ -5,3 +5,8 @@
 - AppLayout owns PageContainer and selects a semantic width variant by route; child pages must not add another outer gutter or navigation clearance.
 - Load route pages lazily and keep page data in account-and-university-scoped TanStack Query caches; clear caches on account changes to avoid cross-account reuse.
 - Keep unread-message state in a shared query and invalidate it after confirmed read receipts or realtime events; navigation alone must not refetch it.
+
+- ConversationLayoutContext lets an active Messages conversation request an immersive AppLayout; keep global navigation visible on the inbox and restore it on unmount to avoid duplicate chat chrome.
+- Seller favorite totals use an owner-authorized aggregate RPC; never widen row access to expose buyers.
+- Resolve moderation reports through one admin-authorized transactional RPC using the existing report tables and their actual status values; never query a placeholder report table.
+- Ship the same-path Workbox cleanup worker for one release before restoring offline caching; app-shell worker registration must remain disabled in previews.

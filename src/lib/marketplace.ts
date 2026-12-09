@@ -115,8 +115,9 @@ export function mapListing(row: any): Listing {
   return { ...row, preco: row.preco == null ? null : Number(row.preco), photos, shop };
 }
 
-export async function fetchListings(opts: { tipo?: ListingTipo; shopId?: string; includeInactive?: boolean; limit?: number }) {
+export async function fetchListings(opts: { tipo?: ListingTipo; shopId?: string; includeInactive?: boolean; limit?: number; offset?: number }) {
   let q = supabase.from("listings").select(LISTING_SELECT).order("created_at", { ascending: false }).limit(opts.limit ?? 120);
+  if (opts.offset !== undefined) q = q.range(opts.offset, opts.offset + (opts.limit ?? 120) - 1);
   if (opts.tipo) q = q.eq("tipo", opts.tipo);
   if (opts.shopId) q = q.eq("shop_id", opts.shopId);
   if (!opts.includeInactive) q = q.eq("is_active", true);
@@ -132,13 +133,16 @@ export async function fetchListing(id: string) {
 }
 
 export async function fetchMyFavoriteIds(userId: string) {
-  const { data } = await supabase.from("listing_favorites").select("listing_id").eq("user_id", userId);
+  const { data, error } = await supabase.from("listing_favorites").select("listing_id").eq("user_id", userId);
+  if (error) throw error;
   return new Set((data ?? []).map((r) => r.listing_id));
 }
 
 export async function toggleFavorite(userId: string, listingId: string, isFav: boolean) {
-  if (isFav) await supabase.from("listing_favorites").delete().eq("user_id", userId).eq("listing_id", listingId);
-  else await supabase.from("listing_favorites").insert({ user_id: userId, listing_id: listingId });
+  const { error } = isFav
+    ? await supabase.from("listing_favorites").delete().eq("user_id", userId).eq("listing_id", listingId)
+    : await supabase.from("listing_favorites").insert({ user_id: userId, listing_id: listingId });
+  if (error) throw error;
 }
 
 export function sellerChatLink(sellerId: string, listing?: Pick<Listing, "id" | "titulo" | "preco">) {

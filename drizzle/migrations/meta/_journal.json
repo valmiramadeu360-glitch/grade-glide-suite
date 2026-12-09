@@ -36,6 +36,27 @@
       "when": 1796697948383,
       "tag": "0004_load_conversation_summaries_on_demand",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796787594364,
+      "tag": "0005_seller_favorite_totals",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796787668920,
+      "tag": "0006_atomic_report_decisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796787806232,
+      "tag": "0007_avoid_journal_creation_during_onboarding",
+      "breakpoints": true
     }
   ]
 }

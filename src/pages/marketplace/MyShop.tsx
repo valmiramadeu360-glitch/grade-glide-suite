@@ -49,17 +49,20 @@ export default function MyShop() {
     if (shopRow) {
       const { data: rows } = await db
         .from("listings")
-        .select("*, listing_photos(url, ordem), listing_favorites(count)")
+        .select("*, listing_photos(url, ordem)")
         .eq("shop_id", shopRow.id)
         .order("created_at", { ascending: false });
 
+      const { data: totals, error: totalsError } = await supabase.rpc("get_shop_favorite_totals", { _shop_id: shopRow.id });
+      if (totalsError) toast({ title: "Não foi possível carregar os favoritos", variant: "destructive" });
+      const counts = new Map((totals ?? []).map(r => [r.listing_id, Number(r.favorite_count)]));
       setListings(
         (rows ?? []).map((r: any) => {
           const firstPhoto = [...(r.listing_photos ?? [])].sort((a, b) => a.ordem - b.ordem)[0];
           return {
             ...r,
             coverUrl: firstPhoto ? supabase.storage.from(MEDIA_BUCKET).getPublicUrl(firstPhoto.url).data.publicUrl : null,
-            favoriteCount: r.listing_favorites?.[0]?.count ?? 0,
+            favoriteCount: counts.get(r.id) ?? 0,
           };
         }),
       );

@@ -3,6 +3,11 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal, Store, Heart, X, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenant } from "@/hooks/useTenant";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys, PAGE_SIZE } from "@/lib/queryKeys";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
+import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -24,9 +29,24 @@ export default function Marketplace() {
   const sectionId = (params.get("s") as ShopTipo) || "produto";
   const section = SECTIONS.find((s) => s.id === sectionId) ?? SECTIONS[0];
 
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [favs, setFavs] = useState<Set<string>>(new Set());
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const scope = queryKeys.scope(user?.id, university?.id);
+  const listingKey = ["marketplace", ...scope, section.listingTipo];
+  const favoriteKey = ["marketplace-favorites", ...scope];
+  const listingQuery = useInfiniteQuery({
+    queryKey: listingKey,
+    enabled: !!user && !!university,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => fetchListings({ tipo: section.listingTipo, limit: PAGE_SIZE, offset: pageParam }),
+    getNextPageParam: (last, pages) => last.length === PAGE_SIZE ? pages.length * PAGE_SIZE : undefined,
+  });
+  const favoriteQuery = useQuery({ queryKey: favoriteKey, enabled: !!user, queryFn: () => fetchMyFavoriteIds(user?.id ?? "") });
+  const listings = listingQuery.data?.pages.flat() ?? [];
+  const loading = listingQuery.isLoading;
+  const favs = favoriteQuery.data ?? new Set<string>();
+  const setFavs = (update: (current: Set<string>) => Set<string>) => queryClient.setQueryData<Set<string>>(favoriteKey, current => update(current ?? new Set()));
+  const ptr = usePullToRefresh(async () => { await Promise.all([listingQuery.refetch(), favoriteQuery.refetch()]); });
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [onlyFavs, setOnlyFavs] = useState(false);
@@ -36,27 +56,14 @@ export default function Marketplace() {
   const [condicao, setCondicao] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("recent");
 
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setCategory(null);
-    setCondicao(null);
-    fetchListings({ tipo: section.listingTipo })
-      .then((d) => alive && setListings(d))
-      .catch(() => alive && setListings([]))
-      .finally(() => alive && setLoading(false));
-    return () => { alive = false; };
-  }, [section.listingTipo]);
-
-  useEffect(() => {
-    if (user) fetchMyFavoriteIds(user.id).then(setFavs);
-  }, [user]);
+  useEffect(() => { setCategory(null); setCondicao(null); }, [section.listingTipo]);
 
   async function onFav(id: string) {
     if (!user) return;
     const isFav = favs.has(id);
     setFavs((prev) => { const n = new Set(prev); if (isFav) n.delete(id); else n.add(id); return n; });
-    await toggleFavorite(user.id, id, isFav);
+    try { await toggleFavorite(user.id, id, isFav); }
+    catch { await favoriteQuery.refetch(); toast({ title: "Não foi possível atualizar favorito", variant: "destructive" }); }
   }
 
   const filtered = useMemo(() => {
@@ -83,6 +90,7 @@ export default function Marketplace() {
 
   return (
     <div className="page-stack animate-in fade-in duration-300">
+      <PullToRefreshIndicator {...ptr} />
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-black tracking-tight">Marketplace</h1>
@@ -145,7 +153,9 @@ export default function Marketplace() {
         ))}
       </div>
 
-      {loading ? (
+      {listingQuery.isError ? (
+        <div role="alert"><p>Não foi possível carregar os anúncios.</p><Button variant="outline" onClick={() => listingQuery.refetch()}>Tentar novamente</Button></div>
+      ) : loading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
       ) : filtered.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border/60 py-14 text-center">
@@ -161,6 +171,8 @@ export default function Marketplace() {
           ))}
         </div>
       )}
+
+      {listingQuery.hasNextPage && <Button variant="outline" className="w-full" disabled={listingQuery.isFetchingNextPage} onClick={() => listingQuery.fetchNextPage()}>{listingQuery.isFetchingNextPage ? "Carregando..." : "Mais anúncios"}</Button>}
 
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
         <SheetContent side="bottom" className="rounded-t-3xl">

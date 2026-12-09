@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useConversationLayout } from "@/components/layout/ConversationLayout";
 import { useTenant } from "@/hooks/useTenant";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
@@ -120,6 +121,18 @@ export default function Messages() {
   const [hasOlderMessages, setHasOlderMessages] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const setConversationLayout = useConversationLayout();
+  useEffect(() => {
+    setConversationLayout(Boolean(selectedUserId));
+    const viewport = window.visualViewport;
+    const resize = () => document.documentElement.style.setProperty("--chat-viewport-height", `${viewport?.height ?? window.innerHeight}px`);
+    if (selectedUserId) { resize(); viewport?.addEventListener("resize", resize); }
+    return () => {
+      setConversationLayout(false);
+      viewport?.removeEventListener("resize", resize);
+      document.documentElement.style.removeProperty("--chat-viewport-height");
+    };
+  }, [selectedUserId, setConversationLayout]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [newMessage, setNewMessage] = useState("");
@@ -471,13 +484,13 @@ export default function Messages() {
       <div className="app-chat flex min-w-0 flex-col animate-in fade-in slide-in-from-right-8 duration-300 bg-background sm:rounded-[32px] sm:border sm:border-border/40 sm:shadow-2xl  overflow-hidden relative">
         
         {/* Header Elegante */}
-        <header className="flex items-center justify-between p-4 sm:px-6 bg-card/90 backdrop-blur-2xl border-b border-border/50 z-20 shadow-sm shrink-0">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="rounded-full h-11 w-11 bg-muted/40 hover:bg-muted transition-colors shrink-0" onClick={closeConversation}>
+        <header className="flex items-center justify-between gap-2 px-2 py-1 sm:px-6 bg-card/90 backdrop-blur-2xl border-b border-border/50 z-20 shadow-sm shrink-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button aria-label="Voltar às conversas" variant="ghost" size="icon" className="rounded-full h-14 w-14 bg-muted/40 hover:bg-muted transition-colors shrink-0" onClick={closeConversation}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
             
-            <div className="flex items-center gap-3 cursor-pointer group rounded-2xl p-1.5 pr-4 hover:bg-muted/40 transition-colors">
+            <div className="flex min-w-0 items-center gap-2">
               <Avatar className="h-11 w-11 border-2 border-background shadow-sm">
                 <AvatarImage src={selectedProfile?.avatar_url || ""} className="object-cover" />
                 <AvatarFallback className="bg-primary/10 text-primary font-black">{selectedProfile?.full_name?.charAt(0) || "U"}</AvatarFallback>
@@ -512,7 +525,7 @@ export default function Messages() {
         )}
 
         {/* Área de Mensagens (WhatsApp Style) */}
-        <ScrollArea className="flex-1 px-4 sm:px-6 py-6 bg-muted/10 relative" id="chat-container">
+        <ScrollArea className="min-h-0 flex-1 px-3 sm:px-6 py-3 bg-muted/10 relative" id="chat-container">
           {hasOlderMessages && !loadingMessages && <Button variant="ghost" className="w-full" disabled={loadingOlder} onClick={loadOlderMessages}>{loadingOlder ? "Carregando..." : "Mensagens anteriores"}</Button>}
           {loadingMessages ? (
             <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
@@ -524,13 +537,13 @@ export default function Messages() {
           ) : (
             <div className="space-y-4 pb-2 flex flex-col justify-end min-h-full">
               {messages.map((msg, index) => {
-                const isMe = msg.sender_id === user!.id;
+                const isMe = msg.sender_id === user?.id;
                 const showTime = index === 0 || new Date(msg.created_at).getMinutes() !== new Date(messages[index - 1].created_at).getMinutes();
 
                 return (
                   <div key={msg.id} className={cn("flex flex-col animate-in slide-in-from-bottom-2", isMe ? "items-end" : "items-start")}>
                     <div className={cn(
-                      "max-w-[85%] sm:max-w-[70%] px-5 py-3 text-[15px] font-medium leading-relaxed relative shadow-[0_2px_10px_rgb(0,0,0,0.04)]",
+                      "max-w-[88%] sm:max-w-[70%] px-3 py-2 text-base font-medium leading-relaxed relative shadow-sm",
                       isMe 
                         ? "bg-primary text-primary-foreground rounded-[24px] rounded-br-[8px]" 
                         : "bg-card border border-border/40 text-foreground rounded-[24px] rounded-bl-[8px]"
@@ -574,7 +587,7 @@ export default function Messages() {
           </div>
         ) : (
           /* Barra de Input Padrão Liberada */
-          <div className="p-3 sm:p-5 bg-card/90 backdrop-blur-2xl border-t border-border/50 shrink-0">
+          <div className="chat-composer p-2 bg-card/90 backdrop-blur-2xl border-t border-border/50 shrink-0">
             {recording ? (
               <div className="flex items-center gap-3 bg-destructive/10 p-2 pl-5 rounded-[28px] border border-destructive/30 animate-in fade-in">
                 <span className="h-2.5 w-2.5 rounded-full bg-destructive animate-pulse shrink-0" />
@@ -594,14 +607,18 @@ export default function Messages() {
                   <Paperclip className="h-5 w-5" />
                 </Button>
                 <Textarea
+                  rows={1}
+                  aria-label="Mensagem"
                   value={newMessage}
                   onChange={e => setNewMessage(e.target.value)}
                   placeholder="Digite sua mensagem..."
-                  className="min-h-[44px] max-h-[120px] bg-transparent border-none shadow-none focus-visible:ring-0 text-base resize-none py-3 px-2 font-medium"
+                  className="min-h-[44px] max-h-[120px] bg-transparent border-none shadow-none focus-visible:ring-0 text-base resize-none py-2 px-2 font-medium"
                   onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
                 />
                 {newMessage.trim() ? (
                   <Button 
+                    aria-label="Enviar mensagem"
+                    disabled={sending}
                     onClick={handleSend} 
                     size="icon" 
                     className="h-12 w-12 rounded-full shrink-0 mb-0.5 mr-0.5 transition-all duration-300 shadow-md bg-primary text-primary-foreground hover:scale-105"

@@ -13,6 +13,7 @@ import { NotificationsBell } from "@/components/NotificationsBell";
 import { cn } from "@/lib/utils";
 import { PageContainer, getPageLayout } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/button";
+import { ConversationLayoutContext } from "@/components/layout/ConversationLayout";
 
 /**
  * Estrutura fixa do app (montada uma única vez, sem recarregar a cada navegação):
@@ -28,6 +29,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [conversationOpen, setConversationOpen] = useState(false);
+  const immersiveChat = location.pathname === "/messages" && conversationOpen;
   const hasUnreadMessages = useUnreadMessages();
 
   // Cor da barra de status do navegador/PWA acompanha o tema.
@@ -40,10 +43,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative min-h-[100dvh] bg-background text-foreground selection:bg-primary/20">
-      <BottomNavigation />
+      {!immersiveChat && <BottomNavigation />}
 
-      <div className="app-frame flex min-h-[100dvh] min-w-0 flex-col">
-        <header className="app-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex items-center border-b border-border/30 bg-background/70 backdrop-blur-2xl">
+      <div className={cn("flex min-h-[100dvh] min-w-0 flex-col", !immersiveChat && "app-frame")}>
+        {!immersiveChat && <header className="app-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex items-center border-b border-border/30 bg-background/70 backdrop-blur-2xl">
           <div className="app-header-inner flex min-w-0 items-center justify-between gap-1">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <Button variant="ghost"
@@ -99,17 +102,19 @@ export function AppLayout({ children }: { children: ReactNode }) {
               </Button>
             </div>
           </div>
-        </header>
+        </header>}
 
         <main className="min-w-0 flex-1">
-          <PageContainer variant={getPageLayout(location.pathname)}>
+          <ConversationLayoutContext.Provider value={setConversationOpen}>
+          <PageContainer variant={getPageLayout(location.pathname)} className={immersiveChat ? "conversation-page" : undefined}>
             {children}
           </PageContainer>
+          </ConversationLayoutContext.Provider>
         </main>
       </div>
 
       <AppDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
-      <Suspense fallback={null}><EduAssistant /></Suspense>
+      {!immersiveChat && <Suspense fallback={null}><EduAssistant /></Suspense>}
     </div>
   );
 }

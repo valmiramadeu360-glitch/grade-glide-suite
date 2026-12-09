@@ -5,6 +5,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -112,6 +114,7 @@ export default function News() {
     load();
   }, [load]);
 
+  const ptr = usePullToRefresh(load);
   const proposals = splitJournalProposals(myJournals);
   const canApply = canSubmitJournalProposal(myJournals.filter((j) => j.created_by === user?.id));
 
@@ -190,6 +193,7 @@ export default function News() {
 
   return (
     <div className="page-stack">
+      <PullToRefreshIndicator {...ptr} />
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-extrabold">
           Notícias
