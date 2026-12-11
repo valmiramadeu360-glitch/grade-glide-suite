@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTenant } from "@/hooks/useTenant";
+import { queryKeys } from "@/lib/queryKeys";
 
 /* ---------------- Tipos ---------------- */
 export type RoomStatus = "free" | "partial" | "full";
@@ -244,46 +247,29 @@ export function nextDepartures(departures: TransportDeparture[], routeId: string
 }
 
 /* ---------------- Editais ---------------- */
-export function useScholarships() {
-  const { user } = useAuth();
-  const [calls, setCalls] = useState<ScholarshipCall[]>([]);
-  const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    const [callsRes, savesRes] = await Promise.all([
-      supabase.from("scholarship_calls").select("*").eq("is_active", true).order("deadline", { ascending: true }),
-      user ? supabase.from("scholarship_saves").select("call_id").eq("user_id", user.id) : Promise.resolve({ data: [] as { call_id: string }[] }),
-    ]);
-    setCalls((callsRes.data ?? []) as ScholarshipCall[]);
-    setSavedIds(((savesRes.data ?? []) as { call_id: string }[]).map((s) => s.call_id));
-    setLoading(false);
-  }, [user]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const toggleSave = useCallback(
-    async (callId: string) => {
-      if (!user) return;
-      if (savedIds.includes(callId)) {
-        await supabase.from("scholarship_saves").delete().eq("call_id", callId).eq("user_id", user.id);
-        setSavedIds((prev) => prev.filter((id) => id !== callId));
-      } else {
-        const { error } = await supabase.from("scholarship_saves").insert({ call_id: callId, user_id: user.id });
-        if (error) {
-          toast.error(error.message);
-          return;
-        }
-        setSavedIds((prev) => [...prev, callId]);
-        toast.success("Edital salvo nos seus interesses.");
-      }
-    },
-    [user, savedIds],
-  );
-
-  return { calls, savedIds, loading, toggleSave, reload: load };
+export function useScholarships(manage = false) {
+  const { user } = useAuth(); const { profile } = useTenant(); const client = useQueryClient();
+  const key = ["scholarships", ...queryKeys.scope(user?.id, profile?.university_id), manage];
+  const query = useQuery({ queryKey: key, enabled: !!user && !!profile?.university_id, queryFn: async () => {
+    let q = supabase.from("scholarship_calls").select("*").order("deadline", { ascending: true });
+    if (!manage) q = q.eq("university_id", profile?.university_id ?? "").eq("is_active", true);
+    const [callsRes, savesRes] = await Promise.all([q, supabase.from("scholarship_saves").select("call_id").eq("user_id", user?.id ?? "")]);
+    if(callsRes.error) throw callsRes.error; if(savesRes.error) throw savesRes.error;
+    return { calls: callsRes.data ?? [], savedIds: (savesRes.data ?? []).map(s => s.call_id) };
+  }});
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const savedIds = query.data?.savedIds ?? [];
+  async function toggleSave(callId: string) {
+    if(!user || savingId) return; setSavingId(callId);
+    try {
+      const result = savedIds.includes(callId)
+        ? await supabase.from("scholarship_saves").delete().eq("call_id",callId).eq("user_id",user.id)
+        : await supabase.from("scholarship_saves").insert({call_id:callId,user_id:user.id});
+      if(result.error) throw result.error;
+      await client.invalidateQueries({queryKey:["scholarships"]});
+    } catch { toast.error("Não foi possível atualizar os salvos."); } finally { setSavingId(null); }
+  }
+  return { calls: query.data?.calls ?? [], savedIds, loading: query.isPending, error: query.isError, savingId, toggleSave, reload: () => client.invalidateQueries({queryKey:["scholarships"]}) };
 }
 
 /** Verifica papel de administrador no servidor. */

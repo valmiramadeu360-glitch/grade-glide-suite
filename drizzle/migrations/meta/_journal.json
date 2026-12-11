@@ -57,6 +57,13 @@
       "when": 1796787806232,
       "tag": "0007_avoid_journal_creation_during_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796960473502,
+      "tag": "0008_campus_live_resources_and_scholarship_agenda",
+      "breakpoints": true
     }
   ]
 }

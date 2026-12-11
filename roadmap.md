@@ -6,3 +6,11 @@
 - [ ] Completar atualização por gesto em Notícias, Mercado e Comunidades.
 - [ ] Validar leitura de mensagens, Vibes, troca entre abas e correções com testes e sessão autenticada.
 - [ ] Continuar auditoria em partes separadas (aguarda próxima solicitação; não integra alterações automáticas).
+
+# Campus vivo e administração — solicitação atual
+- [ ] Editais: detalhes, edição, encerramento, escopo universitário e lembrete individual.
+- [ ] Eventos reais com gestão administrativa e páginas de detalhes.
+- [ ] Diretório de laboratórios, esportes e coordenações com contatos reais.
+- [ ] Campus: retirar indicadores simulados e conectar navegação e seleção de campus.
+- [ ] Administração: integrar gestão do Campus, catálogo institucional e supervisão de anúncios.
+- [ ] Testar regras, fluxos autenticados e telas móveis; registrar limites da varredura.

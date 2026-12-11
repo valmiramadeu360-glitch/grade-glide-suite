@@ -144,6 +144,34 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_audit_log: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          id: string
+          target_id: string
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          id?: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          id?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: []
+      }
       ai_chat_threads: {
         Row: {
           created_at: string
@@ -394,6 +422,134 @@ export type Database = {
             columns: ["campus_id"]
             isOneToOne: false
             referencedRelation: "campuses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campus_directory_entries: {
+        Row: {
+          campus_id: string | null
+          contact_email: string | null
+          created_at: string
+          description: string
+          hours: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          location: string | null
+          official_url: string | null
+          phone: string | null
+          title: string
+          university_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          campus_id?: string | null
+          contact_email?: string | null
+          created_at?: string
+          description?: string
+          hours?: string | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          location?: string | null
+          official_url?: string | null
+          phone?: string | null
+          title: string
+          university_id: string
+          updated_at?: string
+        }
+        Update: {
+          campus_id?: string | null
+          contact_email?: string | null
+          created_at?: string
+          description?: string
+          hours?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          location?: string | null
+          official_url?: string | null
+          phone?: string | null
+          title?: string
+          university_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campus_directory_entries_campus_id_fkey"
+            columns: ["campus_id"]
+            isOneToOne: false
+            referencedRelation: "campuses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campus_directory_entries_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campus_events: {
+        Row: {
+          campus_id: string | null
+          created_at: string
+          description: string
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          location: string | null
+          official_url: string | null
+          starts_at: string
+          title: string
+          university_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          campus_id?: string | null
+          created_at?: string
+          description?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          location?: string | null
+          official_url?: string | null
+          starts_at: string
+          title: string
+          university_id: string
+          updated_at?: string
+        }
+        Update: {
+          campus_id?: string | null
+          created_at?: string
+          description?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          location?: string | null
+          official_url?: string | null
+          starts_at?: string
+          title?: string
+          university_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campus_events_campus_id_fkey"
+            columns: ["campus_id"]
+            isOneToOne: false
+            referencedRelation: "campuses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campus_events_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
             referencedColumns: ["id"]
           },
         ]
@@ -2370,6 +2526,7 @@ export type Database = {
           discipline_id: string | null
           due_date: string
           id: string
+          scholarship_call_id: string | null
           title: string
           type: string
           user_id: string
@@ -2381,6 +2538,7 @@ export type Database = {
           discipline_id?: string | null
           due_date: string
           id?: string
+          scholarship_call_id?: string | null
           title: string
           type: string
           user_id: string
@@ -2391,6 +2549,7 @@ export type Database = {
           discipline_id?: string | null
           due_date?: string
           id?: string
+          scholarship_call_id?: string | null
           title?: string
           type?: string
           user_id?: string
@@ -2401,6 +2560,13 @@ export type Database = {
             columns: ["discipline_id"]
             isOneToOne: false
             referencedRelation: "disciplines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminders_scholarship_call_id_fkey"
+            columns: ["scholarship_call_id"]
+            isOneToOne: false
+            referencedRelation: "scholarship_calls"
             referencedColumns: ["id"]
           },
         ]
@@ -3509,6 +3675,14 @@ export type Database = {
       }
     }
     Functions: {
+      add_scholarship_reminder: { Args: { _call_id: string }; Returns: string }
+      admin_scholarship_interest: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          call_id: string
+          saves: number
+        }[]
+      }
       apply_atestado_import: {
         Args: {
           _campus_id: string
