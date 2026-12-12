@@ -10,3 +10,6 @@
 - Seller favorite totals use an owner-authorized aggregate RPC; never widen row access to expose buyers.
 - Resolve moderation reports through one admin-authorized transactional RPC using the existing report tables and their actual status values; never query a placeholder report table.
 - Ship the same-path Workbox cleanup worker for one release before restoring offline caching; app-shell worker registration must remain disabled in previews.
+
+- Reuse Campus resource screens inside admin tabs with lazy mounting; one editor and query path prevents student and admin workflows from diverging.
+- Campus browsing uses an account-and-university-scoped validated session selection, never changes the academic profile, and filters university-wide plus selected-campus resources.

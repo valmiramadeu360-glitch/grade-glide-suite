@@ -28,6 +28,8 @@ const Ru = lazy(() => import("./pages/Ru"));
 const CampusMap = lazy(() => import("@/components/Campus/CampusMap").then(module => ({ default: module.CampusMap })));
 const CampusLibrary = lazy(() => import("./pages/campus/Library"));
 const CampusTransport = lazy(() => import("./pages/campus/Transport"));
+const CampusResources = lazy(() => import("./pages/campus/Resources"));
+const ScholarshipDetail = lazy(() => import("./pages/campus/ScholarshipDetail"));
 const CampusScholarships = lazy(() => import("./pages/campus/Scholarships"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Marketplace = lazy(() => import("./pages/marketplace/Marketplace"));
@@ -238,6 +240,11 @@ const App = () => (
                   <Route path="/campus/library" element={<ProtectedRoute><CampusLibrary /></ProtectedRoute>} />
                   <Route path="/campus/transport" element={<ProtectedRoute><CampusTransport /></ProtectedRoute>} />
                   <Route path="/campus/scholarships" element={<ProtectedRoute><CampusScholarships /></ProtectedRoute>} />
+                  <Route path="/campus/scholarships/:id" element={<ProtectedRoute><ScholarshipDetail /></ProtectedRoute>} />
+                  <Route path="/campus/events" element={<ProtectedRoute><CampusResources /></ProtectedRoute>} />
+                  <Route path="/campus/events/:id" element={<ProtectedRoute><CampusResources /></ProtectedRoute>} />
+                  <Route path="/campus/directory/:kind" element={<ProtectedRoute><CampusResources mode="directory" /></ProtectedRoute>} />
+                  <Route path="/campus/directory/:kind/:id" element={<ProtectedRoute><CampusResources mode="directory" /></ProtectedRoute>} />
 
                   {/* Área acadêmica (menu lateral) */}
                   <Route path="/academico" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

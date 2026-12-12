@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
+import { useCampusSelection } from "@/hooks/useCampusSelection";
 import { ROOM_STATUS_META, RoomStatus, useIsAdmin, useLibraryRooms } from "@/hooks/useCampusServices";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -23,15 +24,17 @@ function timeAgo(iso: string) {
 export default function CampusLibrary() {
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
-  const { rooms, latest, loading, report, reload } = useLibraryRooms();
+  const { campusId } = useCampusSelection();
+  const { rooms, latest, loading, error, report, reload } = useLibraryRooms();
   const [noteRoom, setNoteRoom] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: "", floor: "", capacity: "4", description: "" });
 
   async function createRoom() {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || !campusId) return toast.error("Selecione um campus na página do Campus.");
     const { error } = await supabase.from("library_rooms").insert({
+      campus_id: campusId,
       name: form.name.trim(),
       floor: form.floor.trim() || null,
       capacity: Number(form.capacity) || 4,
@@ -45,7 +48,8 @@ export default function CampusLibrary() {
   }
 
   async function send(roomId: string, status: RoomStatus) {
-    await report(roomId, status, noteRoom === roomId ? note : undefined);
+    const success = await report(roomId, status, noteRoom === roomId ? note : undefined);
+    if (!success) return;
     setNoteRoom(null);
     setNote("");
   }
@@ -53,7 +57,7 @@ export default function CampusLibrary() {
   return (
     <div className="page-stack animate-in fade-in duration-500">
       <header className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/campus")} className="h-11 w-11 rounded-2xl shrink-0">
+        <Button variant="ghost" size="icon" onClick={() => navigate("/campus")} aria-label="Voltar ao Campus" className="h-14 w-14 shrink-0">
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div className="h-11 w-11 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
@@ -102,7 +106,7 @@ export default function CampusLibrary() {
         )}
       </header>
 
-      {loading ? (
+      {error ? <div role="alert"><p>Não foi possível carregar as salas.</p><Button variant="outline" onClick={() => void reload()}>Tentar novamente</Button></div> : loading ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-28 rounded-[24px] bg-muted/40 animate-pulse" />

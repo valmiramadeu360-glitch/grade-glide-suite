@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useCampusSelection } from '@/hooks/useCampusSelection';
 import { useCampusResources } from '@/hooks/useCampusResources';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +19,8 @@ export default function CampusResources({ mode = 'event', manage = false }: {mod
   const [directoryKind,setDirectoryKind] = useState<DirectoryKind>('laboratory');
   const kind = mode === 'event' ? 'event' : (params.kind && params.kind in DIRECTORY_LABELS ? params.kind as DirectoryKind : directoryKind);
   const [page,setPage] = useState(0); const [editor,setEditor] = useState<Resource | 'new' | null>(null); const [busy,setBusy] = useState<string | null>(null);
-  const query = useCampusResources(kind,manage,page,params.id);
+  const { campusId } = useCampusSelection();
+  const query = useCampusResources(kind,manage,page,params.id, manage || params.id ? undefined : campusId);
   const title = kind === 'event' ? 'Eventos do Campus' : DIRECTORY_LABELS[kind];
   const rows = query.data?.slice(0,25) ?? [];
   async function toggle(row:Resource) {
@@ -33,7 +35,7 @@ export default function CampusResources({ mode = 'event', manage = false }: {mod
   }
   if(mode === 'directory' && params.kind && !(params.kind in DIRECTORY_LABELS)) return <p role="alert">Serviço não encontrado.</p>;
   return <div className="page-stack">
-    <header className="flex items-center gap-3"><Button size="icon" variant="ghost" className="h-14 w-14 shrink-0" aria-label="Voltar" onClick={()=>navigate(params.id ? (kind === 'event' ? '/campus/events' : `/campus/directory/${kind}`) : '/campus')}><ArrowLeft /></Button><div className="min-w-0 flex-1"><h1 className="text-xl font-bold break-words">{title}</h1></div>{manage && <Button size="icon" aria-label="Novo cadastro" onClick={()=>setEditor('new')}><Plus /></Button>}</header>
+    <header className="flex items-center gap-3">{!manage && <Button size="icon" variant="ghost" className="h-14 w-14 shrink-0" aria-label="Voltar" onClick={()=>navigate(params.id ? (kind === 'event' ? '/campus/events' : `/campus/directory/${kind}`) : '/campus')}><ArrowLeft /></Button>}<div className="min-w-0 flex-1"><h1 className="text-xl font-bold break-words">{title}</h1></div>{manage && <Button size="icon" aria-label="Novo cadastro" onClick={()=>setEditor('new')}><Plus /></Button>}</header>
     {manage && mode === 'directory' && <Select value={directoryKind} onValueChange={v=>{setDirectoryKind(v as DirectoryKind);setPage(0);}}><SelectTrigger aria-label="Tipo de serviço"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(DIRECTORY_LABELS).map(([key,label])=><SelectItem value={key} key={key}>{label}</SelectItem>)}</SelectContent></Select>}
     {query.isPending ? <p role="status">Carregando…</p> : query.isError ? <div role="alert"><p>Não foi possível carregar as publicações.</p><Button variant="outline" onClick={()=>void query.refetch()}>Tentar novamente</Button></div> : rows.length === 0 ? <p className="py-8 text-muted-foreground">{params.id ? 'Publicação indisponível.' : 'Nenhuma publicação disponível.'}</p> : <div className="grid gap-4">{rows.map(row=>{
       const url = safeOfficialUrl(row.official_url); const event = 'starts_at' in row ? row : null;

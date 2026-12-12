@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/hooks/useTenant";
+import { useCampusSelection } from "@/hooks/useCampusSelection";
 import { queryKeys } from "@/lib/queryKeys";
 
 /* ---------------- Tipos ---------------- */
@@ -113,58 +114,30 @@ function latestByKey<T extends { created_at: string }>(rows: T[], key: (r: T) =>
 
 /* ---------------- Biblioteca ---------------- */
 export function useLibraryRooms() {
-  const { user } = useAuth();
-  const [rooms, setRooms] = useState<LibraryRoom[]>([]);
-  const [reports, setReports] = useState<RoomReport[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    const since = new Date(Date.now() - 1000 * 60 * 120).toISOString();
-    const [roomsRes, reportsRes] = await Promise.all([
-      supabase.from("library_rooms").select("*").eq("is_active", true).order("name"),
-      supabase.from("library_room_reports").select("*").gte("created_at", since).order("created_at", { ascending: false }),
-    ]);
-    setRooms((roomsRes.data ?? []) as LibraryRoom[]);
-    setReports((reportsRes.data ?? []) as RoomReport[]);
-    setLoading(false);
-  }, []);
-
+  const { user } = useAuth(); const { profile } = useTenant(); const client = useQueryClient();
+  const { campusId } = useCampusSelection();
+  const key = ["library-rooms", ...queryKeys.scope(user?.id, profile?.university_id), campusId];
+  const query = useQuery({ queryKey: key, enabled: !!user && !!campusId, refetchInterval: 60000, queryFn: async () => {
+    const { data: rooms, error } = await supabase.from("library_rooms").select("*").eq("is_active", true).eq("campus_id", campusId ?? "").order("name");
+    if (error) throw error;
+    if (!rooms?.length) return { rooms: [], reports: [] };
+    const { data: reports, error: reportError } = await supabase.from("library_room_reports").select("id,room_id,status,note,created_at").in("room_id", rooms.map(r => r.id)).gte("created_at", new Date(Date.now() - 7200000).toISOString()).order("created_at", { ascending: false });
+    if (reportError) throw reportError;
+    return { rooms: rooms as LibraryRoom[], reports: (reports ?? []) as RoomReport[] };
+  }});
   useEffect(() => {
-    void load();
-  }, [load]);
-
-  useEffect(() => {
-    const channel = supabase
-      .channel("library_room_reports_live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "library_room_reports" }, () => void load())
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [load]);
-
-  const latest = latestByKey(reports, (r) => r.room_id);
-
-  const report = useCallback(
-    async (roomId: string, status: RoomStatus, note?: string) => {
-      if (!user) return;
-      const { error } = await supabase.from("library_room_reports").insert({
-        room_id: roomId,
-        user_id: user.id,
-        status,
-        note: note?.trim() || null,
-      });
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-      toast.success("Obrigado! Status atualizado para a turma.");
-      void load();
-    },
-    [user, load],
-  );
-
-  return { rooms, reports, latest, loading, report, reload: load };
+    if (!user || !campusId) return;
+    const channel = supabase.channel(`library_reports_${user.id}_${campusId}`).on("postgres_changes", { event: "*", schema: "public", table: "library_room_reports" }, () => { void client.invalidateQueries({ queryKey: ["library-rooms"] }); }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [user?.id, campusId, client]);
+  const rooms = query.data?.rooms ?? []; const reports = query.data?.reports ?? [];
+  async function report(roomId: string, status: RoomStatus, note?: string) {
+    if (!user || !rooms.some(r => r.id === roomId)) return false;
+    const { error } = await supabase.from("library_room_reports").insert({ room_id: roomId, user_id: user.id, status, note: note?.trim() || null });
+    if (error) { toast.error("Não foi possível enviar o relato."); return false; }
+    await client.invalidateQueries({ queryKey: ["library-rooms"] }); toast.success("Status atualizado."); return true;
+  }
+  return { rooms, reports, latest: latestByKey(reports, r => r.room_id), loading: !!campusId && query.isPending, error: query.isError, report, reload: () => client.invalidateQueries({ queryKey: ["library-rooms"] }) };
 }
 
 /* ---------------- Transporte ---------------- */

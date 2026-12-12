@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
@@ -25,6 +25,11 @@ import {
   Pencil, LocateFixed, Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const CampusScholarships = lazy(() => import("./campus/Scholarships"));
+const CampusResources = lazy(() => import("./campus/Resources"));
+const AdminInstitutions = lazy(() => import("./AdminInstitutions"));
+const MarketplaceManagement = lazy(() => import("@/components/admin/MarketplaceManagement"));
 
 // Selos institucionais do Connect
 const BADGE_ROLES: Record<string, { label: string; icon: any }> = {
@@ -176,7 +181,7 @@ export default function AdminDashboard() {
     }
     
     if (activeTab === "reports" && reports.length === 0 && contentReports.length === 0) loadAllReports();
-    if (activeTab === "audit" && auditLog.length === 0) loadAuditLog();
+    if (activeTab === "audit") loadAuditLog();
     if (activeTab === "feedbacks" && feedbacks.length === 0) loadFeedbacks();
     if (activeTab === "communities" && communitiesList.length === 0) loadCommunities();
     if (activeTab === "map" && campuses.length === 0) loadCampuses();
@@ -235,7 +240,8 @@ export default function AdminDashboard() {
 
   async function loadAuditLog() {
     setLoadingTab(true);
-    const { data } = await (supabase as any).from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(100);
+    const { data, error } = await supabase.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(100);
+    if (error) { toast({ title: "Não foi possível carregar a auditoria", variant: "destructive" }); setLoadingTab(false); return; }
     setAuditLog(data || []);
     const ids = Array.from(new Set<string>((data || []).map((l: any) => l.admin_id)));
     if (ids.length) {
@@ -566,7 +572,7 @@ export default function AdminDashboard() {
   }
 
   async function handleCreateAnnouncement() {
-    if (!annTitle.trim() || !annBody.trim()) {
+    if (!user || !annTitle.trim() || !annBody.trim()) {
       toast({ title: "Preencha título e conteúdo", variant: "destructive" });
       return;
     }
@@ -580,7 +586,7 @@ export default function AdminDashboard() {
       cta_url: annCtaUrl.trim() || null,
       poll_options: filteredOptions && filteredOptions.length >= 2 ? filteredOptions : null,
       active: true,
-      created_by: user!.id,
+      created_by: user?.id,
     });
     setSavingAnn(false);
     if (error) {
@@ -766,6 +772,11 @@ export default function AdminDashboard() {
               <TabsTrigger value="users" className="justify-start rounded-2xl font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground transition-all shrink-0 snap-center"><Users className="h-4 w-4" /> Usuários</TabsTrigger>
               <TabsTrigger value="badges" className="justify-start rounded-2xl font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground transition-all shrink-0 snap-center"><BadgeCheck className="h-4 w-4" /> Selos & Cargos</TabsTrigger>
               <TabsTrigger value="communities" className="justify-start rounded-2xl font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground transition-all shrink-0 snap-center"><Building2 className="h-4 w-4" /> Comunidades</TabsTrigger>
+              <TabsTrigger value="scholarships" className="justify-start rounded-lg font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground shrink-0"><FileText className="h-4 w-4" />Editais e bolsas</TabsTrigger>
+              <TabsTrigger value="events" className="justify-start rounded-lg font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground shrink-0"><Clock className="h-4 w-4" />Eventos</TabsTrigger>
+              <TabsTrigger value="directory" className="justify-start rounded-lg font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground shrink-0"><Building2 className="h-4 w-4" />Diretório do Campus</TabsTrigger>
+              <TabsTrigger value="institutions" className="justify-start rounded-lg font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground shrink-0"><GraduationCap className="h-4 w-4" />Instituições</TabsTrigger>
+              <TabsTrigger value="marketplace" className="justify-start rounded-lg font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground shrink-0"><Briefcase className="h-4 w-4" />Lojas e anúncios</TabsTrigger>
               <TabsTrigger value="map" className="justify-start rounded-2xl font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground transition-all shrink-0 snap-center"><MapPin className="h-4 w-4" /> Mapa Campus</TabsTrigger>
               <TabsTrigger value="ru" className="justify-start rounded-2xl font-bold text-sm h-11 px-4 gap-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground bg-muted/30 text-muted-foreground transition-all shrink-0 snap-center"><UtensilsCrossed className="h-4 w-4" /> Restaurante (RU)</TabsTrigger>
             </TabsList>
@@ -801,13 +812,18 @@ export default function AdminDashboard() {
         </div>
 
         {/* ÁREA DE CONTEÚDO */}
-        <div className="flex-1 min-w-0 bg-card rounded-[32px] p-4 sm:p-6 lg:p-8 shadow-sm border border-border/30 relative min-h-[60vh]">
+        <div className="w-full flex-1 min-w-0 relative min-h-[60vh]">
           {loadingTab && (
              <div className="absolute inset-0 bg-background/50 backdrop-blur-sm z-10 flex items-center justify-center rounded-[32px]">
                 <Loader2 className="h-10 w-10 animate-spin text-primary" />
               </div>
           )}
 
+          <TabsContent value="scholarships" className="mt-0"><Suspense fallback={<p role="status">Carregando…</p>}>{activeTab === "scholarships" && <CampusScholarships manage />}</Suspense></TabsContent>
+          <TabsContent value="events" className="mt-0"><Suspense fallback={<p role="status">Carregando…</p>}>{activeTab === "events" && <CampusResources manage />}</Suspense></TabsContent>
+          <TabsContent value="directory" className="mt-0"><Suspense fallback={<p role="status">Carregando…</p>}>{activeTab === "directory" && <CampusResources mode="directory" manage />}</Suspense></TabsContent>
+          <TabsContent value="institutions" className="mt-0"><Suspense fallback={<p role="status">Carregando…</p>}>{activeTab === "institutions" && <AdminInstitutions embedded />}</Suspense></TabsContent>
+          <TabsContent value="marketplace" className="mt-0"><Suspense fallback={<p role="status">Carregando…</p>}>{activeTab === "marketplace" && <MarketplaceManagement />}</Suspense></TabsContent>
           {/* 0. VISÃO GERAL */}
           <TabsContent value="overview" className="space-y-8 mt-0 animate-in fade-in">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1666,7 +1682,7 @@ export default function AdminDashboard() {
           <TabsContent value="audit" className="space-y-6 mt-0 animate-in fade-in">
             <div className="flex items-center gap-3 border-b border-border/40 pb-4">
               <div className="h-10 w-10 bg-primary/10 rounded-xl flex items-center justify-center"><ClipboardList className="h-5 w-5 text-primary" /></div>
-              <div><h3 className="font-black text-lg">Registro de Auditoria Master</h3><p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Rastreamento de todas as ações administrativas executadas</p></div>
+              <div><h3 className="font-black text-lg">Registro de Auditoria Master</h3><p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Histórico de alterações registradas</p></div>
             </div>
 
             {auditLog.length === 0 ? (
@@ -1678,7 +1694,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center gap-3 min-w-0">
                       <Activity className="h-4 w-4 text-primary shrink-0" />
                       <div className="min-w-0">
-                        <p className="font-bold truncate text-foreground">{log.action}</p>
+                        <p className="font-bold truncate text-foreground">{log.action} · {log.target_type}</p>
                         <p className="text-[10px] text-muted-foreground truncate">Por: {adminNames[log.admin_id] || "Administrador Master"}</p>
                       </div>
                     </div>

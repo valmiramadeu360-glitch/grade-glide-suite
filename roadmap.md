@@ -14,3 +14,9 @@
 - [ ] Campus: retirar indicadores simulados e conectar navegação e seleção de campus.
 - [ ] Administração: integrar gestão do Campus, catálogo institucional e supervisão de anúncios.
 - [ ] Testar regras, fluxos autenticados e telas móveis; registrar limites da varredura.
+
+## Retomada — concluir integrações iniciadas
+- [ ] Conectar rotas de eventos, diretório e detalhes de editais.
+- [ ] Substituir eventos e indicadores simulados do Campus e ativar seleção de unidade.
+- [ ] Integrar editais, eventos, diretório, instituições e supervisão do Mercado no administrador.
+- [ ] Validar persistência com sessão de teste e navegação móvel; revisar pendências anteriores.

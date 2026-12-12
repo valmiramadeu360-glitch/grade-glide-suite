@@ -72,9 +72,9 @@ export default function CampusScholarships({ manage = false }: { manage?: boolea
   return (
     <div className="page-stack animate-in fade-in duration-500">
       <header className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/campus")} className="h-14 w-14 shrink-0">
+        {!manage && <Button aria-label="Voltar ao Campus" variant="ghost" size="icon" onClick={() => navigate("/campus")} className="h-14 w-14 shrink-0">
           <ArrowLeft className="h-5 w-5" />
-        </Button>
+        </Button>}
         <div className="h-11 w-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <FileText className="h-5 w-5" />
         </div>

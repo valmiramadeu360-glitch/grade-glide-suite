@@ -1,234 +1,39 @@
-import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/useAuth";
-import { useTenant } from "@/hooks/useTenant";
-import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
-import { 
-  Building2, Utensils, BookOpen, Bus, Calendar, 
-  FlaskConical, Trophy, Map, FileText, Users, 
-  ChevronRight, Clock, AlertCircle 
-} from "lucide-react";
-import { useRu, LEVEL_META, MEAL_LABEL } from "@/hooks/useRu";
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useTenant } from '@/hooks/useTenant';
+import { useCampusSelection } from '@/hooks/useCampusSelection';
+import { useLibraryRooms } from '@/hooks/useCampusServices';
+import { useCampusResources } from '@/hooks/useCampusResources';
+import { useRu, LEVEL_META, MEAL_LABEL } from '@/hooks/useRu';
+import { Building2, Utensils, BookOpen, Bus, CalendarDays, FlaskConical, Trophy, Map as MapIcon, FileText, Users, ArrowRight } from 'lucide-react';
 
+const services = [
+  { title: 'Mapa do Campus', icon: MapIcon, path: '/campus/map' },
+  { title: 'Transporte', icon: Bus, path: '/campus/transport' },
+  { title: 'Laboratórios', icon: FlaskConical, path: '/campus/directory/laboratory' },
+  { title: 'Editais e bolsas', icon: FileText, path: '/campus/scholarships' },
+  { title: 'Esportes e atléticas', icon: Trophy, path: '/campus/directory/sport' },
+  { title: 'Coordenações', icon: Users, path: '/campus/directory/coordination' },
+];
 export default function Campus() {
-  const { user } = useAuth();
-  const { profile } = useTenant();
-  const navigate = useNavigate();
-  const [activeCampus, setActiveCampus] = useState("Campus A. C. Simões (Maceió)");
-
-  // 1. Injetamos a inteligência real do RU aqui (Substituindo o Mock)
-  const isResident = Boolean(profile?.is_resident);
-  const { restaurant, status, menus, loading: ruLoading } = useRu(profile?.campus_id, isResident);
-
-  // Derivando os dados reais do RU
-  const isOpen = restaurant?.is_open;
-  const statusMeta = status?.level ? LEVEL_META[status.level] : null;
-  const todayMenu = menus[0] ?? null;
-  const mealItems = Array.isArray(todayMenu?.items)
-    ? (todayMenu?.items as unknown[]).map((i) => (typeof i === "string" ? i : (i as any)?.name)).filter(Boolean)
-    : [];
-
-  const libraryStatus = { status: "open", availableRooms: 3 };
-  
-  const campusServices = [
-    { title: "Mapa Interativo", icon: Map, desc: "Explore blocos e salas da UFAL", color: "text-blue-500", bg: "bg-blue-500/10", path: "/campus/map" },
-    { title: "Transporte", icon: Bus, desc: "Horários e rotas do circular", color: "text-amber-500", bg: "bg-amber-500/10", path: "/campus/transport" },
-    { title: "Laboratórios", icon: FlaskConical, desc: "Reserva de equipamentos", color: "text-emerald-500", bg: "bg-emerald-500/10", path: "#" },
-    { title: "Editais", icon: FileText, desc: "Bolsas e monitorias", color: "text-purple-500", bg: "bg-purple-500/10", path: "/campus/scholarships" },
-    { title: "Esportes", icon: Trophy, desc: "Atléticas e quadras", color: "text-rose-500", bg: "bg-rose-500/10", path: "#" },
-    { title: "Coordenações", icon: Users, desc: "Contatos e horários", color: "text-indigo-500", bg: "bg-indigo-500/10", path: "#" },
-  ];
-
-  return (
-    <div className="page-stack animate-in fade-in duration-500">
-      
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2">
-        <div className="flex items-center gap-3">
-          <div className="h-12 w-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary shadow-inner shrink-0">
-            <Building2 className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">Campus</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <Badge variant="secondary" className="bg-muted/50 text-[10px] font-black uppercase tracking-widest text-muted-foreground border-0">
-                {activeCampus}
-              </Badge>
-            </div>
-          </div>
-        </div>
-        
-        <Button variant="outline" className="rounded-full h-10 px-4 text-xs font-bold border-border/40 shadow-sm bg-card hover:bg-muted/50">
-          Trocar Campus
-        </Button>
-      </header>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <div className="lg:col-span-2 space-y-6">
-          
-          {/* PAINEL DO RESTAURANTE UNIVERSITÁRIO (AGORA REAL E SINCRONIZADO) */}
-          <Card onClick={() => navigate("/campus/ru")} className="rounded-[32px] border-0 shadow-sm bg-card overflow-hidden group cursor-pointer hover:shadow-md transition-all">
-            <div className={cn("h-2 w-full", isOpen ? "bg-gradient-to-r from-orange-400 to-rose-500" : "bg-muted-foreground/30")} />
-            <CardContent className="p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className={cn("h-12 w-12 rounded-2xl flex items-center justify-center", isOpen ? "bg-orange-500/10 text-orange-500" : "bg-muted text-muted-foreground")}>
-                    <Utensils className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-black text-foreground">{restaurant?.name ?? "Restaurante Universitário"}</h2>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      {ruLoading ? (
-                         <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Sincronizando...</span>
-                      ) : isOpen ? (
-                        <>
-                          <span className="relative flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                          </span>
-                          <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600">Aberto Agora</span>
-                        </>
-                      ) : (
-                        <span className="text-[10px] font-black uppercase tracking-widest text-rose-500">
-                          {restaurant?.closed_reason ? "Fechado" : "Fechado Agora"}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full text-muted-foreground group-hover:bg-orange-500/10 group-hover:text-orange-600 transition-colors">
-                  <ChevronRight className="h-5 w-5" />
-                </Button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 mt-6">
-                <div className="bg-muted/30 p-4 rounded-[20px] border border-border/40">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5 mb-1">
-                    <Clock className="h-3.5 w-3.5" /> Fila Estimada
-                  </p>
-                  <p className="text-xl sm:text-2xl font-black text-foreground line-clamp-1">
-                    {ruLoading ? "..." : (isOpen ? (statusMeta ? statusMeta.minutes : "Sem dados") : "—")}
-                  </p>
-                </div>
-                <div className="bg-muted/30 p-4 rounded-[20px] border border-border/40">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5 mb-1">
-                    <Utensils className="h-3.5 w-3.5" /> 
-                    Cardápio {todayMenu ? `(${MEAL_LABEL[todayMenu.meal]})` : ""}
-                  </p>
-                  <p className="text-sm font-bold text-foreground leading-tight line-clamp-2">
-                    {ruLoading ? "..." : (mealItems.length > 0 ? mealItems.slice(0, 3).join(", ") : "Não publicado")}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* PAINEL DA BIBLIOTECA */}
-          <Card onClick={() => navigate("/campus/library")} className="rounded-[32px] border-0 shadow-sm bg-card overflow-hidden group cursor-pointer hover:shadow-md transition-all">
-            <div className="h-2 w-full bg-gradient-to-r from-blue-400 to-indigo-500" />
-            <CardContent className="p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
-                    <BookOpen className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-black text-foreground">Biblioteca Central</h2>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-0.5">Acervo e Estudo</p>
-                  </div>
-                </div>
-                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full text-muted-foreground group-hover:bg-blue-500/10 group-hover:text-blue-600 transition-colors">
-                  <ChevronRight className="h-5 w-5" />
-                </Button>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3 mt-4">
-                <div className="flex-1 bg-muted/30 p-3 rounded-[20px] flex items-center justify-between border border-border/40">
-                  <span className="text-xs font-bold text-muted-foreground ml-2">Salas de estudo disponíveis</span>
-                  <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 text-sm font-black border-0 px-3 py-1">
-                    {libraryStatus.availableRooms} Livres
-                  </Badge>
-                </div>
-                <Button
-                  variant="outline"
-                  onClick={(e) => { e.stopPropagation(); navigate("/campus/library"); }}
-                  className="h-[52px] rounded-[20px] font-bold text-xs sm:w-auto w-full bg-background border-border/50 shadow-sm"
-                >
-                  <AlertCircle className="h-4 w-4 mr-2" /> Ver Salas
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-        </div>
-
-        {/* COLUNA LATERAL */}
-        <div className="space-y-6">
-          
-          <div className="space-y-3">
-            <div className="flex items-center justify-between ml-2">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5" /> Eventos do Campus
-              </h3>
-              <span className="text-[9px] font-bold text-primary cursor-pointer hover:underline uppercase tracking-widest">Ver Todos</span>
-            </div>
-            
-            <div className="space-y-2">
-              <div className="bg-card border border-border/20 p-4 rounded-[24px] flex gap-4 shadow-sm hover:border-primary/30 transition-colors cursor-pointer">
-                <div className="flex flex-col items-center justify-center bg-primary/10 rounded-xl w-14 h-14 shrink-0 text-primary">
-                  <span className="text-[10px] font-black uppercase leading-none">Nov</span>
-                  <span className="text-xl font-black leading-none mt-1">12</span>
-                </div>
-                <div className="flex flex-col justify-center">
-                  <p className="text-sm font-black leading-tight">Semana de Engenharia</p>
-                  <p className="text-xs font-medium text-muted-foreground mt-0.5">Auditório Principal</p>
-                </div>
-              </div>
-
-              <div className="bg-card border border-border/20 p-4 rounded-[24px] flex gap-4 shadow-sm hover:border-primary/30 transition-colors cursor-pointer">
-                <div className="flex flex-col items-center justify-center bg-muted rounded-xl w-14 h-14 shrink-0 text-muted-foreground">
-                  <span className="text-[10px] font-black uppercase leading-none">Nov</span>
-                  <span className="text-xl font-black leading-none mt-1">20</span>
-                </div>
-                <div className="flex flex-col justify-center">
-                  <p className="text-sm font-black leading-tight">Feira de Estágios</p>
-                  <p className="text-xs font-medium text-muted-foreground mt-0.5">Praça Central</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-1.5 ml-2 mb-3">
-              <Building2 className="h-3.5 w-3.5" /> Mais Serviços
-            </h3>
-            <div className="grid grid-cols-2 gap-3">
-              {campusServices.map((service, i) => (
-                <div 
-                  key={i} 
-                  onClick={() => service.path !== "#" && navigate(service.path)}
-                  className={cn(
-                    "bg-card border border-border/30 p-4 rounded-[24px] shadow-sm transition-all group flex flex-col items-start gap-3",
-                    service.path !== "#" ? "cursor-pointer hover:shadow-md hover:border-primary/50" : "opacity-80"
-                  )}
-                >
-                  <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110", service.bg, service.color)}>
-                    <service.icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-[12px] font-black text-foreground group-hover:text-primary transition-colors">{service.title}</p>
-                    <p className="text-[9px] font-bold text-muted-foreground mt-0.5 leading-tight">{service.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  );
+  const { profile, campusName } = useTenant();
+  const selection = useCampusSelection();
+  const { restaurant, status, menus, loading: ruLoading } = useRu(selection.campusId ?? undefined, Boolean(profile?.is_resident));
+  const events = useCampusResources('event', false, 0, undefined, selection.campusId);
+  const library = useLibraryRooms();
+  const availableRooms = [...library.latest.values()].filter(r => r.status === 'free').length;
+  const menu = menus[0];
+  const items = Array.isArray(menu?.items) ? menu.items.flatMap(item => typeof item === 'string' ? [item] : item && typeof item === 'object' && 'name' in item && typeof item.name === 'string' ? [item.name] : []) : [];
+  const upcoming = (events.data ?? []).filter(e => 'starts_at' in e && new Date(e.ends_at ?? e.starts_at).getTime() >= Date.now()).slice(0, 3);
+  return <div className="page-stack">
+    <header className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-3"><Building2 className="h-8 w-8 text-primary" /><h1 className="text-2xl font-bold">Campus</h1></div><div className="w-full sm:w-72"><Select value={selection.campusId ?? ''} onValueChange={selection.selectCampus} disabled={selection.loading || !selection.campuses.length}><SelectTrigger aria-label="Trocar Campus"><SelectValue placeholder={campusName ?? 'Selecionar campus'} /></SelectTrigger><SelectContent>{selection.campuses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div></header>
+    {selection.error && <div role="alert"><p>Não foi possível carregar os campi.</p><Button variant="outline" onClick={() => void selection.retry()}>Tentar novamente</Button></div>}
+    <div className="grid gap-6 lg:grid-cols-3"><div className="space-y-6 lg:col-span-2">
+      <section className="space-y-4 border-b border-border pb-6"><div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-xl font-bold"><Utensils className="h-5 w-5 text-primary" />{restaurant?.name ?? 'Restaurante Universitário'}</h2><Button asChild variant="ghost" size="icon" aria-label="Abrir restaurante"><Link to="/campus/ru"><ArrowRight /></Link></Button></div><Badge variant="secondary">{ruLoading ? 'Consultando…' : !restaurant ? 'Não cadastrado' : restaurant.is_open ? 'Aberto' : 'Fechado'}</Badge><dl className="grid grid-cols-2 gap-4"><div><dt className="text-sm text-muted-foreground">Fila estimada</dt><dd className="mt-1 font-semibold">{ruLoading ? '…' : restaurant?.is_open && status?.level ? LEVEL_META[status.level].minutes : 'Sem dados recentes'}</dd></div><div><dt className="text-sm text-muted-foreground">Cardápio {menu ? MEAL_LABEL[menu.meal] : ''}</dt><dd className="mt-1 break-words font-semibold">{ruLoading ? '…' : items.slice(0, 3).join(', ') || 'Não publicado'}</dd></div></dl><Button asChild variant="outline"><Link to="/campus/ru">Abrir restaurante<ArrowRight /></Link></Button></section>
+      <section className="space-y-4 border-b border-border pb-6"><h2 className="flex items-center gap-2 text-xl font-bold"><BookOpen className="h-5 w-5 text-primary" />Biblioteca</h2><p className="text-sm text-muted-foreground">{library.error ? 'Disponibilidade indisponível no momento.' : !selection.campusId ? 'Selecione um campus.' : library.loading ? 'Consultando salas…' : !library.rooms.length ? 'Nenhuma sala cadastrada neste campus.' : `${availableRooms} salas com relato recente de disponibilidade · ${library.rooms.length} cadastradas`}</p><Button asChild variant="outline"><Link to="/campus/library">Ver salas<ArrowRight /></Link></Button></section>
+      <section className="space-y-4"><h2 className="text-lg font-bold">Serviços do Campus</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{services.map(s => <Button key={s.path} asChild variant="outline" className="h-auto min-h-24 justify-start whitespace-normal p-4"><Link to={s.path} className="flex flex-col items-start gap-3"><s.icon className="h-5 w-5 text-primary" /><span className="text-left">{s.title}</span></Link></Button>)}</div></section>
+    </div><section className="space-y-4"><div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-bold"><CalendarDays className="h-5 w-5 text-primary" />Eventos</h2><Button asChild variant="ghost"><Link to="/campus/events">Ver todos</Link></Button></div>{events.isPending ? <p role="status">Carregando…</p> : events.isError ? <div role="alert"><p>Não foi possível carregar os eventos.</p><Button variant="outline" onClick={() => void events.refetch()}>Tentar novamente</Button></div> : !upcoming.length ? <p className="text-sm text-muted-foreground">Nenhum evento próximo publicado.</p> : upcoming.map(e => <article key={e.id} className="space-y-2 border-b border-border py-4"><h3 className="font-bold break-words">{e.title}</h3>{'starts_at' in e && <p className="text-sm text-muted-foreground">{new Date(e.starts_at).toLocaleString('pt-BR')}</p>}<p className="text-sm break-words">{e.location}</p><Button asChild variant="outline"><Link to={`/campus/events/${e.id}`}>Ver detalhes</Link></Button></article>)}</section></div>
+  </div>;
 }

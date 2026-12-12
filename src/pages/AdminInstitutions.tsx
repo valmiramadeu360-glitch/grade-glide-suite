@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useIsAdmin } from "@/hooks/useCampusServices";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,13 +18,11 @@ type University = { id: string; name: string; acronym: string; state: string };
 type Campus = { id: string; university_id: string; name: string; state: string | null };
 type Course = { id: string; campus_id: string; name: string; degree: string };
 
-const ADMIN_EMAIL = "eduflow.adm.academy@gmail.com";
 
-export default function AdminInstitutions() {
-  const { user } = useAuth();
+export default function AdminInstitutions({ embedded = false }: { embedded?: boolean }) {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  const isAdmin = useIsAdmin();
 
   const [universities, setUniversities] = useState<University[]>([]);
   const [campuses, setCampuses] = useState<Campus[]>([]);
@@ -42,22 +40,25 @@ export default function AdminInstitutions() {
   const [crName, setCrName] = useState("");
   const [crDegree, setCrDegree] = useState("Bacharelado");
 
-  useEffect(() => { loadUniversities(); }, []);
+  useEffect(() => { if (isAdmin) void loadUniversities(); }, [isAdmin]);
   useEffect(() => { if (selectedUniversity) loadCampuses(selectedUniversity); else setCampuses([]); setSelectedCampus(null); }, [selectedUniversity]);
   useEffect(() => { if (selectedCampus) loadCourses(selectedCampus); else setCourses([]); }, [selectedCampus]);
 
   async function loadUniversities() {
     setLoading(true);
-    const { data } = await supabase.from("universities").select("id,name,acronym,state").order("name");
+    const { data, error } = await supabase.from("universities").select("id,name,acronym,state").order("name");
+    if (error) toast({ title: "Não foi possível carregar universidades", variant: "destructive" });
     setUniversities(data ?? []);
     setLoading(false);
   }
   async function loadCampuses(universityId: string) {
-    const { data } = await supabase.from("campuses").select("id,university_id,name,state").eq("university_id", universityId).order("name");
+    const { data, error } = await supabase.from("campuses").select("id,university_id,name,state").eq("university_id", universityId).order("name");
+    if (error) toast({ title: "Não foi possível carregar campi", variant: "destructive" });
     setCampuses(data ?? []);
   }
   async function loadCourses(campusId: string) {
-    const { data } = await supabase.from("courses").select("id,campus_id,name,degree").eq("campus_id", campusId).order("name");
+    const { data, error } = await supabase.from("courses").select("id,campus_id,name,degree").eq("campus_id", campusId).order("name");
+    if (error) toast({ title: "Não foi possível carregar cursos", variant: "destructive" });
     setCourses(data ?? []);
   }
 
@@ -126,7 +127,7 @@ export default function AdminInstitutions() {
     return (
       <div className="max-w-md mx-auto text-center pt-20 space-y-3 px-4">
         <p className="text-lg font-black text-foreground">Acesso restrito</p>
-        <p className="text-sm text-muted-foreground font-medium">Só o administrador oficial do EduFlow acessa esta tela.</p>
+        <p className="text-sm text-muted-foreground font-medium">Acesso exclusivo para administradores.</p>
         <Button onClick={() => navigate("/")} className="rounded-2xl font-black h-11 px-6 mt-2">Voltar</Button>
       </div>
     );
@@ -135,12 +136,12 @@ export default function AdminInstitutions() {
   return (
     <div className="page-stack animate-in fade-in duration-500">
       <header className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl bg-muted/40 hover:bg-muted border border-border/40 shrink-0" onClick={() => navigate("/admin")}>
+        {!embedded && <Button variant="ghost" size="icon" aria-label="Voltar ao painel" className="h-14 w-14 rounded-2xl bg-muted/40 hover:bg-muted border border-border/40 shrink-0" onClick={() => navigate("/admin")}>
           <ArrowLeft className="h-5 w-5" />
-        </Button>
+        </Button>}
         <div>
           <h1 className="text-2xl font-black tracking-tight text-foreground">Universidades, Campus e Cursos</h1>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mt-0.5">Catálogo institucional do EduFlow</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mt-0.5">Catálogo institucional do EduConect</p>
         </div>
       </header>
 
