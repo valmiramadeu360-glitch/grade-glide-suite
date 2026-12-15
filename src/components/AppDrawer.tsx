@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Bookmark, BookOpen, CalendarClock, ChevronRight, FileText, GraduationCap, HelpCircle,
-  LayoutDashboard, LogOut, Moon, Newspaper, Settings, ShieldCheck, Sparkles, Store, User, Users,
+  LayoutDashboard, LogOut, MessageSquare, Moon, Newspaper, Settings, ShieldCheck, Sparkles, Store, User, Users,
   type LucideIcon,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -27,6 +27,7 @@ interface AppDrawerProps {
 
 export function AppDrawer({ open, onOpenChange }: AppDrawerProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, signOut } = useAuth();
   const { profile, university, campusName, courseName } = useTenant();
   const { mode, setMode } = useTheme();
@@ -65,6 +66,7 @@ export function AppDrawer({ open, onOpenChange }: AppDrawerProps) {
   ];
 
   const spaces: DrawerItem[] = [
+    { label: "Mensagens", hint: "Conversas e grupos", icon: MessageSquare, to: "/messages" },
     { label: "Minha loja", hint: "Anúncios que você publicou", icon: Store, to: "/my-shop" },
     { label: "Meus grupos e comunidades", icon: Users, to: "/communities" },
     ...(canManageChannels
@@ -72,6 +74,13 @@ export function AppDrawer({ open, onOpenChange }: AppDrawerProps) {
       : []),
     { label: "Itens salvos", hint: "Publicações guardadas", icon: Bookmark, to: "/connect?saved=1" },
   ];
+
+  const isActive = (to: string) => {
+    if (to === "/my-shop") return location.pathname === "/marketplace/minha-loja";
+    const [pathname, query] = to.split("?");
+    if (location.pathname !== pathname) return false;
+    return query ? location.search === `?${query}` : !location.search;
+  };
 
   const account: DrawerItem[] = [
     { label: "Configurações", hint: "Privacidade, notificações e conta", icon: Settings, to: "/settings" },
@@ -111,13 +120,13 @@ export function AppDrawer({ open, onOpenChange }: AppDrawerProps) {
 
         <div className="flex-1 overflow-y-auto px-3 pb-4">
           <Group title="Vida acadêmica">
-            {academic.map((item) => <Row key={item.label} item={item} onGo={go} />)}
+            {academic.map((item) => <Row key={item.label} item={item} onGo={go} active={isActive(item.to)} />)}
           </Group>
           <Group title="Meus espaços">
-            {spaces.map((item) => <Row key={item.label} item={item} onGo={go} />)}
+            {spaces.map((item) => <Row key={item.label} item={item} onGo={go} active={isActive(item.to)} />)}
           </Group>
           <Group title="Conta">
-            {account.map((item) => <Row key={item.label} item={item} onGo={go} />)}
+            {account.map((item) => <Row key={item.label} item={item} onGo={go} active={isActive(item.to)} />)}
           </Group>
         </div>
 
@@ -155,13 +164,14 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ item, onGo }: { item: DrawerItem; onGo: (to: string) => void }) {
+function Row({ item, onGo, active }: { item: DrawerItem; onGo: (to: string) => void; active: boolean }) {
   const Icon = item.icon;
   return (
     <button
       type="button"
       onClick={() => onGo(item.to)}
-      className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-muted/50 active:scale-[0.99]"
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-muted/50 active:scale-[0.99] ${active ? "bg-primary/10 text-primary" : ""}`}
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
         <Icon className="h-[18px] w-[18px]" />

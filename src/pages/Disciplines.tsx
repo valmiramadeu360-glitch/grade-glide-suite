@@ -217,8 +217,8 @@ export default function Disciplines({ extraOnly = false }: { extraOnly?: boolean
       {/* HEADER DE COMANDO COMPACTO */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border/30">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl bg-muted/40 hover:bg-muted border border-border/40 shrink-0 transition-all" onClick={() => navigate("/")}>
-            <ArrowLeft className="h-4 w-4" />
+          <Button variant="ghost" size="icon" aria-label="Voltar ao painel acadêmico" className="h-14 w-14 rounded-xl bg-muted/40 hover:bg-muted border border-border/40 shrink-0 transition-all" onClick={() => navigate("/academico")}>
+            <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground truncate">{title}</h1>

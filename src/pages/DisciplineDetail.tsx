@@ -14,6 +14,7 @@ import { DisciplineNotes } from "@/components/discipline/DisciplineNotes";
 import { DisciplineBooks } from "@/components/discipline/DisciplineBooks";
 import { DisciplineCommunity } from "@/components/discipline/DisciplineCommunity";
 import { cn } from "@/lib/utils";
+import { goBackOr } from "@/lib/navigation";
 
 export default function DisciplineDetail() {
   const { id } = useParams<{ id: string }>();
@@ -151,10 +152,11 @@ export default function DisciplineDetail() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(-1)}
-            className="rounded-xl bg-muted/40 hover:bg-muted transition-colors h-10 w-10 shrink-0 flex items-center justify-center border border-border/30"
+            onClick={() => goBackOr(navigate, "/disciplines")}
+            aria-label="Voltar para disciplinas"
+            className="rounded-xl bg-muted/40 hover:bg-muted transition-colors h-14 w-14 shrink-0 flex items-center justify-center border border-border/30"
           >
-            <ArrowLeft className="h-4 w-4 text-foreground" />
+            <ArrowLeft className="h-5 w-5 text-foreground" />
           </Button>
           
           <div 

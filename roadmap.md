@@ -1,22 +1,18 @@
-# Correções de fluidez e consistência
-- [ ] Conversa em tela cheia, sem barras globais ou assistente sobreposto, com digitação compacta.
-- [ ] Consolidar denúncias reais de posts/anúncios e confirmar persistência das decisões.
-- [ ] Mostrar totais de favoritos sem expor identidade de compradores.
-- [ ] Remover cache antigo do PWA com substituição segura do worker; manter instalação.
-- [ ] Completar atualização por gesto em Notícias, Mercado e Comunidades.
-- [ ] Validar leitura de mensagens, Vibes, troca entre abas e correções com testes e sessão autenticada.
-- [ ] Continuar auditoria em partes separadas (aguarda próxima solicitação; não integra alterações automáticas).
+# Finalização da navegação e dos fluxos iniciados
 
-# Campus vivo e administração — solicitação atual
-- [ ] Editais: detalhes, edição, encerramento, escopo universitário e lembrete individual.
-- [ ] Eventos reais com gestão administrativa e páginas de detalhes.
-- [ ] Diretório de laboratórios, esportes e coordenações com contatos reais.
-- [ ] Campus: retirar indicadores simulados e conectar navegação e seleção de campus.
-- [ ] Administração: integrar gestão do Campus, catálogo institucional e supervisão de anúncios.
-- [ ] Testar regras, fluxos autenticados e telas móveis; registrar limites da varredura.
+## Entregas anteriores já integradas
+- [x] Chat em tela cheia, leitura persistente e conversas paginadas.
+- [x] Vibes agrupados, Feed paginado e atualização por gesto nas áreas principais.
+- [x] Denúncias reais no administrador e favoritos agregados sem expor compradores.
+- [x] Editais, eventos, diretório, seleção de campus e novas abas administrativas conectados.
+- [x] Limpeza do cache antigo do PWA preparada para uma transição segura.
 
-## Retomada — concluir integrações iniciadas
-- [ ] Conectar rotas de eventos, diretório e detalhes de editais.
-- [ ] Substituir eventos e indicadores simulados do Campus e ativar seleção de unidade.
-- [ ] Integrar editais, eventos, diretório, instituições e supervisão do Mercado no administrador.
-- [ ] Validar persistência com sessão de teste e navegação móvel; revisar pendências anteriores.
+## Solicitação atual
+- [ ] Manter a estrutura do app montada entre rotas e padronizar rolagem/títulos.
+- [ ] Corrigir destinos antigos, voltar com alternativa segura e atalho de itens salvos.
+- [ ] Integrar abrir/fechar conversas ao histórico do navegador e remover controles inertes.
+- [ ] Validar cadastro inicial, navegação principal e fluxos de Campus com sessão de teste.
+- [ ] Rodar testes, verificar build e revisar a navegação móvel no navegador.
+
+## Auditoria editorial
+- [ ] Continuar auditoria em partes separadas somente quando solicitado.

@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Home, AlertCircle, ArrowLeft } from "lucide-react";
+import { goBackOr } from "@/lib/navigation";
 
 const NotFound = () => {
   const location = useLocation();
@@ -41,7 +42,7 @@ const NotFound = () => {
       <div className="mt-12 flex flex-col sm:flex-row gap-4 w-full sm:w-auto px-4 sm:px-0 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-300">
         <Button 
           variant="outline" 
-          onClick={() => navigate(-1)}
+          onClick={() => goBackOr(navigate, "/")}
           aria-label="Voltar à página anterior"
           className="border-border bg-card text-foreground hover:bg-muted w-full sm:w-auto px-8 h-14 rounded-2xl font-bold gap-3 shadow-sm active:scale-95 transition-all"
         >
@@ -51,16 +52,16 @@ const NotFound = () => {
         
         <Button 
           onClick={() => navigate("/")}
-          aria-label="Ir para o Dashboard"
+          aria-label="Ir para o Feed"
           className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 w-full sm:w-auto px-8 h-14 rounded-[20px] font-black uppercase tracking-widest text-[10px] sm:text-xs gap-3 active:scale-95 transition-all"
         >
           <Home className="h-5 w-5" />
-          Ir para o Dashboard
+          Ir para o Feed
         </Button>
       </div>
 
       <p className="mt-16 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 animate-in fade-in duration-1000 delay-500">
-        EduFlow Academy · Sistema de Gestão
+        EduConect · Vida universitária conectada
       </p>
     </div>
   );

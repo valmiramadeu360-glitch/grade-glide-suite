@@ -2177,7 +2177,7 @@ function BackButton({
       onClick={
         onClick
       }
-      className="flex min-h-[44px] items-center gap-2 rounded-xl px-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+      className="flex min-h-[56px] min-w-[56px] items-center gap-2 rounded-xl px-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
     >
       <ArrowLeft className="h-4 w-4" />
       Voltar

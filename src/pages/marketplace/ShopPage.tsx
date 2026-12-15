@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ListingCard } from "@/components/marketplace/ListingCard";
 import { mediaUrl, fetchListings, fetchMyFavoriteIds, sectionOf, sellerChatLink, toggleFavorite, type Listing, type Shop } from "@/lib/marketplace";
+import { goBackOr } from "@/lib/navigation";
 
 export default function ShopPage() {
   const { id } = useParams<{ id: string }>();
@@ -68,7 +69,7 @@ export default function ShopPage() {
 
   return (
     <div className="page-stack animate-in fade-in duration-300">
-      <Button variant="ghost" onClick={() => navigate(-1)} className="h-11 rounded-2xl px-3 font-bold">
+      <Button variant="ghost" onClick={() => goBackOr(navigate, "/marketplace")} className="h-14 rounded-2xl px-3 font-bold">
         <ArrowLeft className="mr-2 h-5 w-5" /> Voltar
       </Button>
 

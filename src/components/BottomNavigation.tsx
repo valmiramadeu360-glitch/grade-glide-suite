@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Home, ShoppingBag, Newspaper, LayoutGrid, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getMainTab } from "@/lib/navigation";
 
 /** Altura da barra inferior (px) — usada pela Edu para não flutuar por cima dela. */
 export const BOTTOM_NAV_HEIGHT = 64;
@@ -15,20 +16,15 @@ const TABS: { id: TabId; label: string; icon: LucideIcon; to: string }[] = [
   { id: "communities", label: "Comunidades", icon: Users, to: "/communities" },
 ];
 
-/** Descobre qual das 5 abas está ativa. Telas fora das 5 (perfil, disciplinas…) não marcam nenhuma. */
+/** Descobre qual das 5 abas está ativa, inclusive nas páginas internas. */
 function useActiveTab(): TabId | null {
   const { pathname } = useLocation();
-
-  if (pathname.startsWith("/campus")) return "utilities";
-  if (pathname.startsWith("/communit") || pathname.startsWith("/messages")) return "communities";
-  if (pathname.startsWith("/marketplace") || pathname.startsWith("/shop") || pathname.startsWith("/listing") || pathname.startsWith("/my-shop")) return "market";
-  if (pathname.startsWith("/news") || pathname.startsWith("/newsroom")) return "news";
-  if (pathname === "/connect" || pathname === "/") return "feed";
-  return null;
+  return getMainTab(pathname);
 }
 
 export function BottomNavigation() {
   const navigate = useNavigate();
+  const location = useLocation();
   const active = useActiveTab();
 
   return (
@@ -52,7 +48,13 @@ export function BottomNavigation() {
                 <li key={id} className="flex">
                   <button
                     type="button"
-                    onClick={() => navigate(to)}
+                    onClick={() => {
+                      if (isActive && location.pathname === to) {
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      } else {
+                        navigate(to);
+                      }
+                    }}
                     aria-current={isActive ? "page" : undefined}
                     className="group flex w-full flex-col items-center justify-center gap-0.5 rounded-2xl active:scale-95"
                   >

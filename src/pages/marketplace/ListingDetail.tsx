@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { fetchListing, fetchMyFavoriteIds, formatPrice, sectionOf, sellerChatLink, toggleFavorite, type Listing } from "@/lib/marketplace";
+import { goBackOr } from "@/lib/navigation";
 
 export default function ListingDetail() {
   const { id } = useParams<{ id: string }>();
@@ -62,7 +63,7 @@ export default function ListingDetail() {
 
   return (
     <div className="page-stack animate-in fade-in duration-300">
-      <Button variant="ghost" onClick={() => navigate(-1)} className="h-11 rounded-2xl px-3 font-bold">
+      <Button variant="ghost" onClick={() => goBackOr(navigate, "/marketplace")} className="h-14 rounded-2xl px-3 font-bold">
         <ArrowLeft className="mr-2 h-5 w-5" /> Voltar
       </Button>
 

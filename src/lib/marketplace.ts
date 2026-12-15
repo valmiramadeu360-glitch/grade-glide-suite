@@ -149,5 +149,5 @@ export function sellerChatLink(sellerId: string, listing?: Pick<Listing, "id" | 
   const text = listing
     ? `Olá! Tenho interesse em "${listing.titulo}" (${formatPreco(listing.preco)}). Ainda está disponível?\n${window.location.origin}/marketplace/item/${listing.id}`
     : "Olá! Vi sua loja no Marketplace do EduConect.";
-  return `/messages?to=${sellerId}&text=${encodeURIComponent(text)}`;
+  return `/messages?to=${sellerId}&context=marketplace&text=${encodeURIComponent(text)}`;
 }

@@ -16,6 +16,7 @@ import {
   Plus, Trash2, Eye, EyeOff, Link as LinkIcon, RefreshCw, Shield
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { goBackOr } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { InstitutionalPicker, type InstitutionalSelection } from "@/components/profile/InstitutionalPicker";
 
@@ -267,7 +268,7 @@ export default function Profile() {
       {/* HEADER PREMIUM */}
       <header className="flex items-center justify-between pb-2">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-11 w-11 rounded-full bg-muted/40 hover:bg-muted border border-border/40 shrink-0 transition-all">
+          <Button variant="ghost" size="icon" aria-label="Voltar" onClick={() => goBackOr(navigate, "/connect")} className="h-14 w-14 rounded-full bg-muted/40 hover:bg-muted border border-border/40 shrink-0 transition-all">
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div className="flex-1 min-w-0">

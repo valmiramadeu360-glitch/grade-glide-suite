@@ -8,10 +8,11 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { CampusAdminModal } from "./CampusAdminModal";
 import {
   MapPin, Search, Navigation, Building2, Loader2, ChevronRight,
-  Settings, ZoomIn, ZoomOut, Maximize, X, Image as ImageIcon,
+  Settings, ZoomIn, ZoomOut, Maximize, X, Image as ImageIcon, ArrowLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 
 interface CampusRow {
   id: string;
@@ -39,6 +40,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 export function CampusMap() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
@@ -258,11 +260,15 @@ export function CampusMap() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 animate-in fade-in duration-500 px-3 sm:px-6 pb-24 pt-3">
+    <div className="page-stack animate-in fade-in duration-500">
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border/40 p-4 sm:p-5 rounded-[24px] shadow-sm">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button variant="ghost" size="icon" aria-label="Voltar ao Campus" onClick={() => navigate("/campus")} className="h-14 w-14 shrink-0 rounded-2xl">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-primary animate-ping" />
             <span className="text-[10px] font-black uppercase tracking-widest text-primary truncate">
@@ -273,6 +279,7 @@ export function CampusMap() {
           <p className="text-[11px] sm:text-xs text-muted-foreground font-medium">
             Arraste para mover, use os botões ou o gesto de pinça para ampliar.
           </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">

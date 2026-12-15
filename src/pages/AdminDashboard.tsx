@@ -749,7 +749,7 @@ export default function AdminDashboard() {
       {/* HEADER PRINCIPAL */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-card/60 backdrop-blur-xl border border-border/40 p-6 rounded-[32px] shadow-sm">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="rounded-2xl h-12 w-12 hover:bg-muted/50 border border-border/20">
+          <Button variant="ghost" size="icon" aria-label="Voltar ao Feed" onClick={() => navigate("/")} className="rounded-2xl h-14 w-14 hover:bg-muted/50 border border-border/20">
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>

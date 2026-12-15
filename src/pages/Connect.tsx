@@ -134,7 +134,7 @@ export default function Connect() {
   const postsKey = ["feed", ...scope, "posts"] as const;
   const vibesKey = ["feed", ...scope, "vibes"] as const;
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [feedMode, setFeedMode] = useState<FeedMode>("for-you");
 
@@ -179,7 +179,7 @@ export default function Connect() {
   const [musicRef, setMusicRef] = useState("");
   const [editContent, setEditContent] = useState("");
   const [commentText, setCommentText] = useState("");
-  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const showSavedOnly = searchParams.get("saved") === "1";
   const [searchTerm, setSearchTerm] = useState("");
 
   const [myRoles, setMyRoles] = useState<string[]>([]);
@@ -1470,7 +1470,7 @@ export default function Connect() {
             variant={showSavedOnly ? "secondary" : "outline"}
             size="sm"
             className="gap-2"
-            onClick={() => setShowSavedOnly((value) => !value)}
+            onClick={() => setSearchParams(showSavedOnly ? {} : { saved: "1" }, { replace: true })}
           >
             <Bookmark className={cn("h-4 w-4", showSavedOnly && "fill-current")} />
             Salvos

@@ -238,7 +238,7 @@ export default function Dashboard() {
           { label: "Matérias Ativas", value: disciplineCount, icon: BookOpen, color: "text-primary", bg: "bg-primary/10", path: "/disciplines" },
           { label: "Aulas Hoje", value: isHistoricalView ? 0 : filteredClasses.length, icon: Clock, color: "text-amber-500", bg: "bg-amber-500/10", path: "/disciplines" },
           { label: "Prazos", value: isHistoricalView ? 0 : filteredReminders.length, icon: AlertTriangle, color: "text-destructive", bg: "bg-destructive/10", path: "/reminders" },
-          { label: "Plano Estudo", value: "IA", icon: BrainCircuit, color: "text-blue-500", bg: "bg-blue-500/10", path: "#" },
+          { label: "Plano Estudo", value: "IA", icon: BrainCircuit, color: "text-blue-500", bg: "bg-blue-500/10", path: "/assistant" },
         ].map((stat, i) => (
           <Card key={i} onClick={() => stat.path !== "#" && navigate(stat.path)} className={cn("border-border/20 bg-card shadow-sm transition-all rounded-[24px]", stat.path !== "#" ? "cursor-pointer hover:shadow-md hover:border-border/50" : "opacity-80")}>
             <CardContent className="p-4 sm:p-5 flex flex-col items-center sm:items-start text-center sm:text-left gap-3">

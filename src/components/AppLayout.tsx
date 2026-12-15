@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { PageContainer, getPageLayout } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/button";
 import { ConversationLayoutContext } from "@/components/layout/ConversationLayout";
+import { getRouteTitle } from "@/lib/navigation";
 
 /**
  * Estrutura fixa do app (montada uma única vez, sem recarregar a cada navegação):
@@ -40,6 +41,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
   }, [mode, primaryColor]);
 
   const subtitle = [university?.acronym, currentLabel].filter(Boolean).join(" • ");
+
+  // Cada página começa numa posição previsível, sem recarregar a estrutura do app.
+  useEffect(() => {
+    setDrawerOpen(false);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.title = `${getRouteTitle(location.pathname)} · EduConect`;
+  }, [location.pathname]);
 
   return (
     <div className="relative min-h-[100dvh] bg-background text-foreground selection:bg-primary/20">

@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { TenantProvider, useTenant } from "@/hooks/useTenant";
 import { ThemeProvider } from "@/hooks/useTheme";
@@ -80,7 +80,7 @@ function FullScreenLoader({ label }: { label?: string }) {
  * Filtro de Segurança Avançado: impede acesso de deslogados, de usuários BANIDOS
  * e de quem ainda não escolheu a universidade (onboarding).
  */
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute() {
   const { user, loading } = useAuth();
   const { loading: tenantLoading, needsOnboarding } = useTenant();
   const { toast } = useToast();
@@ -129,7 +129,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (needsOnboarding) return <Navigate to="/onboarding" replace />;
 
-  return <AppLayout><Suspense fallback={<div className="flex justify-center py-16" role="status" aria-label="Carregando página"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary" /></div>}>{children}</Suspense></AppLayout>;
+  return <AppLayout><Suspense fallback={<div className="flex justify-center py-16" role="status" aria-label="Carregando página"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary" /></div>}><Outlet /></Suspense></AppLayout>;
 }
 
 /**
@@ -150,7 +150,7 @@ function OnboardingRoute() {
 /**
  * Filtro exclusivo para rotas de Administrador
  */
-function AdminRoute({ children }: { children: React.ReactNode }) {
+function AdminRoute() {
   const { user, loading } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
@@ -186,7 +186,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/" replace />;
   }
 
-  return <ProtectedRoute>{children}</ProtectedRoute>;
+  return <Outlet />;
 }
 
 /**
@@ -214,55 +214,60 @@ const App = () => (
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/onboarding" element={<OnboardingRoute />} />
 
-                  {/* As 5 abas do EduConect */}
-                  <Route path="/" element={<ProtectedRoute><Connect /></ProtectedRoute>} />
-                  <Route path="/connect" element={<ProtectedRoute><Connect /></ProtectedRoute>} />
-                  <Route path="/communities" element={<ProtectedRoute><Communities /></ProtectedRoute>} />
-                  <Route path="/community/:id" element={<ProtectedRoute><Community /></ProtectedRoute>} />
-                  <Route path="/news" element={<ProtectedRoute><News /></ProtectedRoute>} />
-                  <Route path="/newsroom/:id" element={<ProtectedRoute><NewsroomView /></ProtectedRoute>} />
-                  <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+                  {/* Uma única estrutura protegida preserva menus e cache entre as telas. */}
+                  <Route element={<ProtectedRoute />}>
+                    {/* As 5 abas do EduConect */}
+                    <Route path="/" element={<Connect />} />
+                    <Route path="/connect" element={<Connect />} />
+                    <Route path="/communities" element={<Communities />} />
+                    <Route path="/community/:id" element={<Community />} />
+                    <Route path="/news" element={<News />} />
+                    <Route path="/newsroom/:id" element={<NewsroomView />} />
+                    <Route path="/messages" element={<Messages />} />
 
-                  <Route path="/shop/:id" element={<ProtectedRoute><ShopPage /></ProtectedRoute>} />
-                  <Route path="/listing/:id" element={<ProtectedRoute><ListingDetail /></ProtectedRoute>} />
+                    <Route path="/shop/:id" element={<ShopPage />} />
+                    <Route path="/listing/:id" element={<ListingDetail />} />
 
-                  {/* Marketplace */}
-                  <Route path="/marketplace" element={<ProtectedRoute><Marketplace /></ProtectedRoute>} />
-                  <Route path="/marketplace/item/:id" element={<ProtectedRoute><ListingDetail /></ProtectedRoute>} />
-                  <Route path="/marketplace/loja/:id" element={<ProtectedRoute><ShopPage /></ProtectedRoute>} />
-                  <Route path="/marketplace/minha-loja" element={<ProtectedRoute><MyShop /></ProtectedRoute>} />
-                  <Route path="/my-shop" element={<Navigate to="/marketplace/minha-loja" replace />} />
+                    {/* Marketplace */}
+                    <Route path="/marketplace" element={<Marketplace />} />
+                    <Route path="/marketplace/item/:id" element={<ListingDetail />} />
+                    <Route path="/marketplace/loja/:id" element={<ShopPage />} />
+                    <Route path="/marketplace/minha-loja" element={<MyShop />} />
+                    <Route path="/my-shop" element={<Navigate to="/marketplace/minha-loja" replace />} />
 
-                  {/* Utilitários do campus */}
-                  <Route path="/campus" element={<ProtectedRoute><Campus /></ProtectedRoute>} />
-                  <Route path="/campus/ru" element={<ProtectedRoute><Ru /></ProtectedRoute>} />
-                  <Route path="/campus/map" element={<ProtectedRoute><CampusMap /></ProtectedRoute>} />
-                  <Route path="/campus/library" element={<ProtectedRoute><CampusLibrary /></ProtectedRoute>} />
-                  <Route path="/campus/transport" element={<ProtectedRoute><CampusTransport /></ProtectedRoute>} />
-                  <Route path="/campus/scholarships" element={<ProtectedRoute><CampusScholarships /></ProtectedRoute>} />
-                  <Route path="/campus/scholarships/:id" element={<ProtectedRoute><ScholarshipDetail /></ProtectedRoute>} />
-                  <Route path="/campus/events" element={<ProtectedRoute><CampusResources /></ProtectedRoute>} />
-                  <Route path="/campus/events/:id" element={<ProtectedRoute><CampusResources /></ProtectedRoute>} />
-                  <Route path="/campus/directory/:kind" element={<ProtectedRoute><CampusResources mode="directory" /></ProtectedRoute>} />
-                  <Route path="/campus/directory/:kind/:id" element={<ProtectedRoute><CampusResources mode="directory" /></ProtectedRoute>} />
+                    {/* Utilitários do campus */}
+                    <Route path="/campus" element={<Campus />} />
+                    <Route path="/campus/ru" element={<Ru />} />
+                    <Route path="/campus/map" element={<CampusMap />} />
+                    <Route path="/campus/library" element={<CampusLibrary />} />
+                    <Route path="/campus/transport" element={<CampusTransport />} />
+                    <Route path="/campus/scholarships" element={<CampusScholarships />} />
+                    <Route path="/campus/scholarships/:id" element={<ScholarshipDetail />} />
+                    <Route path="/campus/events" element={<CampusResources />} />
+                    <Route path="/campus/events/:id" element={<CampusResources />} />
+                    <Route path="/campus/directory/:kind" element={<CampusResources mode="directory" />} />
+                    <Route path="/campus/directory/:kind/:id" element={<CampusResources mode="directory" />} />
 
-                  {/* Área acadêmica (menu lateral) */}
-                  <Route path="/academico" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                  <Route path="/disciplines" element={<ProtectedRoute><Disciplines /></ProtectedRoute>} />
-                  <Route path="/disciplines/:id" element={<ProtectedRoute><DisciplineDetail /></ProtectedRoute>} />
-                  <Route path="/extra-courses" element={<Navigate to="/disciplines?tab=extra" replace />} />
-                  <Route path="/reminders" element={<ProtectedRoute><Reminders /></ProtectedRoute>} />
-                  <Route path="/assistant" element={<ProtectedRoute><Assistant /></ProtectedRoute>} />
+                    {/* Área acadêmica (menu lateral) */}
+                    <Route path="/academico" element={<Dashboard />} />
+                    <Route path="/disciplines" element={<Disciplines />} />
+                    <Route path="/disciplines/:id" element={<DisciplineDetail />} />
+                    <Route path="/extra-courses" element={<Navigate to="/disciplines?tab=extra" replace />} />
+                    <Route path="/reminders" element={<Reminders />} />
+                    <Route path="/assistant" element={<Assistant />} />
 
-                  {/* Conta */}
-                  <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-                  <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-                  <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-                  <Route path="/feedback" element={<ProtectedRoute><Feedback /></ProtectedRoute>} />
+                    {/* Conta */}
+                    <Route path="/settings" element={<Settings />} />
+                    <Route path="/profile" element={<Profile />} />
+                    <Route path="/profile/:id" element={<Profile />} />
+                    <Route path="/feedback" element={<Feedback />} />
 
-                  {/* Rota Protegida Administrativa */}
-                  <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-                  <Route path="/admin/institutions" element={<AdminRoute><AdminInstitutions /></AdminRoute>} />
+                    {/* Rotas protegidas administrativas */}
+                    <Route element={<AdminRoute />}>
+                      <Route path="/admin" element={<AdminDashboard />} />
+                      <Route path="/admin/institutions" element={<AdminInstitutions />} />
+                    </Route>
+                  </Route>
 
                   {/* Fallback de Erro */}
                   <Route path="*" element={<NotFound />} />

@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
+import { goBackOr } from "@/lib/navigation";
 import {
   ArrowLeft,
   Send,
@@ -183,7 +184,8 @@ export default function Feedback() {
 
       <Button
         variant="ghost"
-        onClick={() => navigate(-1)}
+        className="min-h-14 px-3"
+        onClick={() => goBackOr(navigate, "/profile")}
       >
         <ArrowLeft className="mr-2"/>
         Voltar

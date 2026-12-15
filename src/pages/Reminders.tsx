@@ -15,6 +15,7 @@ import { ptBR } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { goBackOr } from "@/lib/navigation";
 
 interface Discipline { id: string; name: string; }
 interface Reminder {
@@ -207,7 +208,7 @@ export default function Reminders() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(-1)}
+            onClick={() => goBackOr(navigate, "/academico")}
             className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-muted/30 border border-border/50 hover:bg-muted shrink-0 transition-all"
           >
             <ArrowLeft className="h-6 w-6 text-foreground" />

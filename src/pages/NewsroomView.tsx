@@ -128,7 +128,8 @@ export default function NewsroomView() {
     <div className="page-stack">
       <button
         onClick={() => navigate("/news")}
-        className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground"
+        aria-label="Voltar para Notícias"
+        className="flex min-h-14 items-center gap-2 px-2 text-sm font-semibold text-muted-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         Notícias

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { goBackOr } from "@/lib/navigation";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -268,7 +269,7 @@ export default function Settings() {
       {/* Header Fixo (Responsivo) */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-4 border-b border-border/40">
         <div className="flex items-center gap-5">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-14 w-14 rounded-2xl bg-muted/30 border border-border/40 shrink-0">
+          <Button variant="ghost" size="icon" onClick={() => goBackOr(navigate, "/profile")} className="h-14 w-14 rounded-2xl bg-muted/30 border border-border/40 shrink-0">
             <ArrowLeft className="h-6 w-6 text-foreground" />
           </Button>
           <div>

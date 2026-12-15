@@ -348,7 +348,7 @@ export default function Ru() {
   return (
     <div className="page-stack animate-in fade-in duration-300">
       <header className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full shrink-0" onClick={() => navigate("/campus")}>
+        <Button variant="ghost" size="icon" aria-label="Voltar ao Campus" className="h-14 w-14 rounded-full shrink-0" onClick={() => navigate("/campus")}>
           <ChevronLeft className="h-6 w-6" />
         </Button>
         <div className="min-w-0">

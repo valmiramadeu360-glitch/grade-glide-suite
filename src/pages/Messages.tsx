@@ -12,7 +12,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  MessageSquare, Send, Loader2, ArrowLeft, Search, MoreVertical, Users, Phone, Paperclip, Mic, Trash2, Lock, ShoppingBag, ShieldAlert
+  MessageSquare, Send, Loader2, ArrowLeft, Search, Users, Mic, Trash2, Lock, ShoppingBag, ShieldAlert, UserRound
 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { VoiceNote } from "@/components/chat/VoiceNote";
 import { useCommunities } from "@/hooks/useCommunities";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { checkCanMessageUser, DMPermissionCheck } from "@/lib/messagePrivacy";
 
 // Supabase ainda não gerou os tipos da view public_profiles nem das tabelas
@@ -161,18 +161,33 @@ export default function Messages() {
 
   const { communities, loading: loadingCommunities } = useCommunities(activeTab === "communities");
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  // Chegada vinda do Marketplace ("Falar com o vendedor"):
+  // A conversa faz parte da URL: voltar no celular retorna à caixa de entrada.
   useEffect(() => {
     const to = searchParams.get("to");
-    if (!to || !user || to === user.id) return;
+    if (!to || !user || to === user.id) {
+      if (selectedRef.current) closeConversation(false);
+      return;
+    }
+
     const text = searchParams.get("text");
     const listingTitle = searchParams.get("listing");
-    const prefill = text ?? (listingTitle ? `Olá! Vi seu anúncio "${listingTitle}" no Marketplace e queria saber mais.` : undefined);
-    
-    // Marca contexto de marketplace para liberar envio mesmo com privacidade restrita
-    openConversation(to, prefill, true);
-    setSearchParams({}, { replace: true });
+    const marketplace = searchParams.get("context") === "marketplace" || Boolean(text || listingTitle);
+
+    if (selectedRef.current !== to) {
+      const prefill = text ?? (listingTitle ? `Olá! Vi seu anúncio "${listingTitle}" no Marketplace e queria saber mais.` : undefined);
+      void openConversation(to, prefill, marketplace, false);
+    }
+
+    // O texto da negociação não precisa permanecer exposto na URL.
+    if (text || listingTitle) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("text");
+      next.delete("listing");
+      setSearchParams(next, { replace: true, state: location.state });
+    }
   }, [searchParams, user]);
 
   useEffect(() => {
@@ -229,8 +244,11 @@ export default function Messages() {
     return true;
   }
 
-  async function openConversation(userId: string, prefill?: string, isMarketplace = false) {
+  async function openConversation(userId: string, prefill?: string, isMarketplace = false, updateUrl = true) {
     if (!user) return;
+    if (updateUrl) {
+      setSearchParams({ to: userId }, { state: { conversationFromInbox: true } });
+    }
     const request = ++openRequest.current;
     selectedRef.current = userId;
     setSelectedUserId(userId);
@@ -291,11 +309,17 @@ export default function Messages() {
     } finally { setLoadingOlder(false); }
   }
 
-  function closeConversation() {
+  function closeConversation(updateUrl = true) {
+    const hadConversationUrl = searchParams.has("to");
     openRequest.current++;
     selectedRef.current = null;
     setSelectedUserId(null);
+    setPermissionCheck(null);
     if (recorderRef.current?.state === "recording") stopRecording(true);
+    if (updateUrl && hadConversationUrl) {
+      if (location.state?.conversationFromInbox) navigate(-1);
+      else setSearchParams({}, { replace: true, state: {} });
+    }
   }
 
   async function handleSend() {
@@ -486,7 +510,7 @@ export default function Messages() {
         {/* Header Elegante */}
         <header className="flex items-center justify-between gap-2 px-2 py-1 sm:px-6 bg-card/90 backdrop-blur-2xl border-b border-border/50 z-20 shadow-sm shrink-0">
           <div className="flex min-w-0 items-center gap-2">
-            <Button aria-label="Voltar às conversas" variant="ghost" size="icon" className="rounded-full h-14 w-14 bg-muted/40 hover:bg-muted transition-colors shrink-0" onClick={closeConversation}>
+            <Button aria-label="Voltar às conversas" variant="ghost" size="icon" className="rounded-full h-14 w-14 bg-muted/40 hover:bg-muted transition-colors shrink-0" onClick={() => closeConversation()}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
             
@@ -506,14 +530,11 @@ export default function Messages() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-muted-foreground hover:bg-muted/50 hidden sm:flex" title="Chamada de Áudio (Em breve)">
-              <Phone className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-muted-foreground hover:bg-muted/50">
-              <MoreVertical className="h-5 w-5" />
-            </Button>
-          </div>
+          <Button asChild variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-full text-muted-foreground hover:bg-muted/50">
+            <Link to={`/profile/${selectedUserId}`} aria-label="Ver perfil do estudante">
+              <UserRound className="h-5 w-5" />
+            </Link>
+          </Button>
         </header>
 
         {/* Banner Informativo de Exceção do Marketplace */}
@@ -603,9 +624,6 @@ export default function Messages() {
               </div>
             ) : (
               <div className="flex items-end gap-2 bg-muted/40 p-1.5 rounded-[28px] border border-border/50 focus-within:border-primary/40 focus-within:bg-background transition-all shadow-sm">
-                <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full shrink-0 mb-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors" title="Anexar arquivo">
-                  <Paperclip className="h-5 w-5" />
-                </Button>
                 <Textarea
                   rows={1}
                   aria-label="Mensagem"

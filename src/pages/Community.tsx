@@ -322,7 +322,7 @@ export default function Community() {
     return (
       <div className="p-6 text-center space-y-4">
         <p className="text-sm text-muted-foreground">Comunidade não encontrada ou você não tem acesso a ela.</p>
-        <Button variant="outline" onClick={() => navigate("/connect?tab=communities")}>Voltar para Comunidades</Button>
+        <Button variant="outline" onClick={() => navigate("/communities")}>Voltar para Comunidades</Button>
       </div>
     );
   }
@@ -330,8 +330,8 @@ export default function Community() {
   return (
     <div className="space-y-4 pb-24">
       <header className="space-y-3">
-        <Button variant="ghost" size="sm" className="h-9 -ml-2 gap-2" onClick={() => navigate("/connect?tab=communities")}>
-          <ArrowLeft className="h-4 w-4" /> Comunidades
+        <Button variant="ghost" size="sm" className="h-14 -ml-2 gap-2 px-3" onClick={() => navigate("/communities")}>
+          <ArrowLeft className="h-5 w-5" /> Comunidades
         </Button>
         <Card className="glass-card border-border/40">
           <CardContent className="p-4 space-y-2">
