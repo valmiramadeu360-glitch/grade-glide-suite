@@ -28,7 +28,3 @@ revoke all on function public.get_post_engagement_counts(uuid[]) from public;
 revoke all on function public.get_post_engagement_counts(uuid[]) from anon;
 grant execute on function public.get_post_engagement_counts(uuid[]) to authenticated;
 
-create index if not exists idx_post_likes_post_id_feed
-  on public.post_likes (post_id);
-create index if not exists idx_post_comments_post_id_feed
-  on public.post_comments (post_id);
