@@ -295,7 +295,7 @@ export default function Connect() {
     try {
       const { data, error } = await supabase
         .from("posts")
-        .select("*")
+        .select("id,user_id,content,title,created_at,updated_at,media_url,media_urls,video_url,document_url,tag,price,original_price,is_sold,event_at,event_location,author_badge,university_id")
         .or("tag.neq.Vibe,tag.is.null")
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
@@ -313,26 +313,23 @@ export default function Connect() {
       const commentsByPost = new Map<string, number>();
 
       if (postIds.length) {
-        const [likesResult, savesResult, likesCountResult, commentsCountResult, profilesResult] =
+        const [likesResult, savesResult, engagementResult, profilesResult] =
           await Promise.all([
             supabase.from("post_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds),
             supabase.from("saved_posts").select("post_id").eq("user_id", user.id).in("post_id", postIds),
-            supabase.from("post_likes").select("post_id").in("post_id", postIds),
-            supabase.from("post_comments").select("post_id").in("post_id", postIds),
+            supabase.rpc("get_post_engagement_counts", { _post_ids: postIds }),
             fetchProfilesByIds(postList.map((post) => post.user_id)),
           ]);
 
-        for (const result of [likesResult, savesResult, likesCountResult, commentsCountResult]) {
+        for (const result of [likesResult, savesResult, engagementResult]) {
           if (result.error) throw result.error;
         }
         likedIds = new Set(likesResult.data?.map((item) => item.post_id) ?? []);
         savedIds = new Set(savesResult.data?.map((item) => item.post_id) ?? []);
 
-        (likesCountResult.data ?? []).forEach((item) => {
-          likesByPost.set(item.post_id, (likesByPost.get(item.post_id) ?? 0) + 1);
-        });
-        (commentsCountResult.data ?? []).forEach((item) => {
-          commentsByPost.set(item.post_id, (commentsByPost.get(item.post_id) ?? 0) + 1);
+        (engagementResult.data ?? []).forEach((item) => {
+          likesByPost.set(item.post_id, Number(item.likes_count));
+          commentsByPost.set(item.post_id, Number(item.comments_count));
         });
 
         profilesById = profilesResult;
