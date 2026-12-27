@@ -5,7 +5,7 @@ const now = Date.parse("2026-10-04T12:00:00Z");
 const context = { universityId: "ufal", courseId: "economia", communityIds: new Set<string>(), followingIds: new Set<string>() };
 const post = (id: string, university_id: string, course_id: string, age: number, extras: Partial<RankedPost> = {}): RankedPost => ({
   id, user_id: id, created_at: new Date(now - age * 3_600_000).toISOString(), likes_count: 0, comments_count: 0,
-  profiles: { university_id, course_id }, ...extras,
+  university_id, profiles: { university_id, course_id }, ...extras,
 });
 
 describe("academic feed discovery", () => {
