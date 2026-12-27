@@ -14,37 +14,55 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: Lint, tests and production build
+  lint:
+    name: ESLint (baseline cleanup)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Install dependencies and reconcile lockfile
+      - name: Install dependencies
         run: npm install --no-audit --no-fund
-
       - name: Lint
         run: npm run lint
 
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
       - name: Run tests
         run: npm test
 
+  build:
+    name: Production build and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript check
+        run: npx tsc -p tsconfig.app.json --noEmit
       - name: Build production app
         run: npm run build
-
-      - name: Upload reconciled lockfile
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: reconciled-package-lock
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 7
