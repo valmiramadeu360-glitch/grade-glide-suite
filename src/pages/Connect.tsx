@@ -1641,7 +1641,7 @@ export default function Connect() {
   return (
     <div className="min-h-screen min-w-0 bg-background">
       <PullToRefreshIndicator {...ptr} />
-      <main className="mx-auto w-full max-w-[820px] min-w-0 px-2 pb-[max(6rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-6">
+      <main className="w-full min-w-0 pb-4">
         {renderVibes()}
         {renderFeedHeader()}
         {renderFeed()}
