@@ -20,6 +20,8 @@ import {
 
 type Sort = "recent" | "price_asc" | "price_desc" | "popular";
 
+const EMPTY_FAVORITES = new Set<string>();
+
 const SORT_OPTIONS: { id: Sort; label: string }[] = [
   { id: "recent", label: "Mais recentes" },
   { id: "price_asc", label: "Menor preço" },
@@ -47,9 +49,9 @@ export default function Marketplace() {
     getNextPageParam: (last, pages) => last.length === PAGE_SIZE ? pages.length * PAGE_SIZE : undefined,
   });
   const favoriteQuery = useQuery({ queryKey: favoriteKey, enabled: !!user, queryFn: () => fetchMyFavoriteIds(user?.id ?? "") });
-  const listings = listingQuery.data?.pages.flat() ?? [];
+  const listings = useMemo(() => listingQuery.data?.pages.flat() ?? [], [listingQuery.data]);
   const loading = listingQuery.isLoading;
-  const favs = favoriteQuery.data ?? new Set<string>();
+  const favs = favoriteQuery.data ?? EMPTY_FAVORITES;
   const setFavs = (update: (current: Set<string>) => Set<string>) => queryClient.setQueryData<Set<string>>(favoriteKey, current => update(current ?? new Set()));
   const ptr = usePullToRefresh(async () => { await Promise.all([listingQuery.refetch(), favoriteQuery.refetch()]); });
   const [search, setSearch] = useState("");
@@ -117,7 +119,7 @@ export default function Marketplace() {
             </p>
           </div>
           <Button onClick={() => navigate("/marketplace/minha-loja?s=" + section.id)} className="h-10 shrink-0 rounded-2xl px-3 text-xs font-bold shadow-lg shadow-primary/15 sm:h-11 sm:px-4 sm:text-sm">
-            <Store className="mr-1.5 h-4 w-4" /> <span className="hidden xs:inline">Minha loja</span><span className="xs:hidden">Vender</span>
+            <Store className="mr-1.5 h-4 w-4" /> <span className="hidden sm:inline">Minha loja</span><span className="sm:hidden">Vender</span>
           </Button>
         </div>
       </section>
@@ -128,7 +130,7 @@ export default function Marketplace() {
             <h2 className="text-sm font-extrabold tracking-tight">O que você procura?</h2>
             <p className="text-xs text-muted-foreground">Escolha uma categoria para explorar</p>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">01 / 03</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{String(SECTIONS.findIndex((item) => item.id === section.id) + 1).padStart(2, "0")} / 03</span>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
           {SECTIONS.map((item, index) => {
