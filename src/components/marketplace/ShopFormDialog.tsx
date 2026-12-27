@@ -75,7 +75,7 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
 
       const { data, error } = shop
         ? await supabase.from("shops").update(payload).eq("id", shop.id).select("*").single()
-        : await db.from("shops").insert(payload).select("*").single();
+        : await supabase.from("shops").insert(payload).select("*").single();
 
       if (error) throw error;
       const oldPaths = [logoFile ? shop?.logo_url : null, bannerFile ? shop?.banner_url : null].filter(Boolean) as string[];
