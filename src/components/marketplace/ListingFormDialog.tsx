@@ -140,13 +140,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
         createdListingId = data.id;
       }
 
-      // Envia primeiro as novas fotos. Se algo falhar, as fotos antigas continuam intactas.
-      for (const photoId of removedPhotoIds) {
-        const photo = existingPhotos.find((p) => p.id === photoId);
-        if (photo) await supabase.storage.from(MEDIA_BUCKET).remove([photo.url]);
-        await db.from("listing_photos").delete().eq("id", photoId);
-      }
-
+      // Mantém as fotos antigas até que todos os novos uploads sejam concluídos.
       const ordemBase = existingPhotos.length - removedPhotoIds.length;
       for (let i = 0; i < newFiles.length; i++) {
         const file = newFiles[i];
@@ -230,7 +224,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
               <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border/60 text-muted-foreground hover:bg-muted/40">
                 <ImagePlus className="h-5 w-5" />
                 <span className="text-[10px] font-semibold">Adicionar</span>
-                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleFilesChosen(e.target.files)} />
+                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { handleFilesChosen(e.target.files); e.currentTarget.value = ""; }} />
               </label>
             )}
             </div>
