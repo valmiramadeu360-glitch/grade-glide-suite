@@ -36,14 +36,14 @@ export function ListingCard({ listing, isFav, onToggleFav, showStats }: Props) {
           </div>
           {showStats && <span className="inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-1 text-[10px] font-bold text-foreground shadow-sm backdrop-blur"><Eye className="h-3 w-3" />{listing.view_count}</span>}
         </div>
-        {onToggleFav && (
+      </Link>
+      {onToggleFav && (
           <button type="button" aria-label={isFav ? "Remover dos favoritos" : "Adicionar aos favoritos"} aria-pressed={!!isFav}
             onClick={(event) => { event.preventDefault(); event.stopPropagation(); onToggleFav(); }}
-            className="absolute bottom-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-border/30 bg-background/95 text-muted-foreground shadow-md backdrop-blur transition-all hover:scale-105 hover:text-destructive active:scale-95">
+            className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-border/30 bg-background/95 text-muted-foreground shadow-md backdrop-blur transition-all hover:scale-105 hover:text-destructive active:scale-95">
             <Heart className={cn("h-4 w-4 transition-colors", isFav && "fill-destructive text-destructive")} />
           </button>
         )}
-      </Link>
 
       <div className="flex min-h-[116px] flex-1 flex-col gap-1.5 p-3 sm:p-3.5">
         <Link to={"/marketplace/item/" + listing.id} className="group/title min-w-0">
