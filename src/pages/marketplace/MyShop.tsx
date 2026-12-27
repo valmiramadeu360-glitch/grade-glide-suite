@@ -14,10 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ShopFormDialog } from "@/components/marketplace/ShopFormDialog";
 import { ListingFormDialog } from "@/components/marketplace/ListingFormDialog";
-import { MEDIA_BUCKET, SECTIONS, formatPreco, type Listing, type Shop, type ShopTipo } from "@/lib/marketplace";
-
-// shops/listings ainda não estão no types.ts gerado — cast temporário.
-const db = supabase as any;
+import { MEDIA_BUCKET, SECTIONS, formatPreco, type Condicao, type Listing, type ListingTipo, type Shop, type ShopTipo } from "@/lib/marketplace";
 
 interface ListingRow extends Listing {
   coverUrl: string | null;
@@ -46,34 +43,74 @@ export default function MyShop() {
     if (!user) return;
     setLoading(true);
 
-    const { data: shopRow } = await db.from("shops").select("*").eq("owner_user_id", user.id).eq("tipo", tipo).maybeSingle();
-    setShop(shopRow ?? null);
+    try {
+      const { data: shopRow, error: shopError } = await supabase
+        .from("shops")
+        .select("*")
+        .eq("owner_user_id", user.id)
+        .eq("tipo", tipo)
+        .maybeSingle();
+      if (shopError) throw shopError;
 
-    if (shopRow) {
-      const { data: rows } = await db
-        .from("listings")
-        .select("*, listing_photos(url, ordem)")
-        .eq("shop_id", shopRow.id)
-        .order("created_at", { ascending: false });
+      const currentShop = shopRow as Shop | null;
+      setShop(currentShop);
+      if (!currentShop) {
+        setListings([]);
+        return;
+      }
 
-      const { data: totals, error: totalsError } = await supabase.rpc("get_shop_favorite_totals", { _shop_id: shopRow.id });
+      const [{ data: rows, error: listingsError }, { data: totals, error: totalsError }] = await Promise.all([
+        supabase
+          .from("listings")
+          .select("*, listing_photos(url, ordem)")
+          .eq("shop_id", currentShop.id)
+          .order("created_at", { ascending: false }),
+        supabase.rpc("get_shop_favorite_totals", { _shop_id: currentShop.id }),
+      ]);
+      if (listingsError) throw listingsError;
       if (totalsError) toast({ title: "Não foi possível carregar os favoritos", variant: "destructive" });
-      const counts = new Map((totals ?? []).map(r => [r.listing_id, Number(r.favorite_count)]));
-      setListings(
-        (rows ?? []).map((r: any) => {
-          const firstPhoto = [...(r.listing_photos ?? [])].sort((a, b) => a.ordem - b.ordem)[0];
-          return {
-            ...r,
-            coverUrl: firstPhoto ? supabase.storage.from(MEDIA_BUCKET).getPublicUrl(firstPhoto.url).data.publicUrl : null,
-            favoriteCount: counts.get(r.id) ?? 0,
-          };
-        }),
-      );
-    } else {
-      setListings([]);
+
+      const counts = new Map((totals ?? []).map(row => [row.listing_id, Number(row.favorite_count)]));
+      const mapped: ListingRow[] = (rows ?? []).map(row => {
+        const photos = [...(row.listing_photos ?? [])].sort((a, b) => a.ordem - b.ordem);
+        const photoUrls = photos.map(photo =>
+          supabase.storage.from(MEDIA_BUCKET).getPublicUrl(photo.url).data.publicUrl
+        );
+        const listing: Listing = {
+          id: row.id,
+          shop_id: row.shop_id,
+          university_id: row.university_id,
+          tipo: row.tipo as ListingTipo,
+          titulo: row.titulo,
+          descricao: row.descricao,
+          preco: row.preco == null ? null : Number(row.preco),
+          categoria: row.categoria,
+          condicao: row.condicao as Condicao | null,
+          prazo_entrega: row.prazo_entrega,
+          modalidade: row.modalidade as Listing["modalidade"],
+          is_active: row.is_active,
+          view_count: row.view_count,
+          created_at: row.created_at,
+          photos: photoUrls,
+        };
+        return {
+          ...listing,
+          coverUrl: photoUrls[0] ?? null,
+          favoriteCount: counts.get(row.id) ?? 0,
+        };
+      });
+      setListings(mapped);
+    } catch (error) {
+      console.error("Erro ao carregar painel da loja:", error);
+      toast({
+        title: "Não foi possível carregar sua loja",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, [user, tipo]);
+  }
 
   useEffect(() => { load(); }, [load]);
 
@@ -98,14 +135,14 @@ export default function MyShop() {
   );
 
   async function togglePause(listing: Listing) {
-    const { error } = await db.from("listings").update({ is_active: !listing.is_active }).eq("id", listing.id);
+    const { error } = await supabase.from("listings").update({ is_active: !listing.is_active }).eq("id", listing.id);
     if (error) return toast({ title: "Não foi possível atualizar", variant: "destructive" });
     setListings((prev) => prev.map((l) => (l.id === listing.id ? { ...l, is_active: !l.is_active } : l)));
   }
 
   async function confirmDelete() {
     if (!deleteTarget) return;
-    const { error } = await db.from("listings").delete().eq("id", deleteTarget.id);
+    const { error } = await supabase.from("listings").delete().eq("id", deleteTarget.id);
     if (error) {
       toast({ title: "Não foi possível excluir", variant: "destructive" });
     } else {
