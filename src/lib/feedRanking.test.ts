@@ -44,6 +44,19 @@ describe("academic feed discovery", () => {
     expect(rankFeedPosts([fresh, relevant], context, "for-you", now)[0].id).toBe("relevant");
   });
 
+  it("prioritizes posts from followed people and joined communities", () => {
+    const followed = { ...post("followed", "outra", "medicina", 2), user_id: "followed-user" };
+    const community = { ...post("community", "outra", "medicina", 2), community_id: "community-1" };
+    const ordinary = post("ordinary", "outra", "medicina", 2);
+    const personalizedContext = {
+      ...context,
+      followingIds: new Set(["followed-user"]),
+      communityIds: new Set(["community-1"]),
+    };
+    expect(rankFeedPosts([ordinary, community, followed], personalizedContext, "for-you", now).map(p => p.id))
+      .toEqual(["followed", "community", "ordinary"]);
+  });
+
   it("keeps trending posts with higher engagement ahead", () => {
     const posts = [post("quiet", "ufal", "economia", 1), post("popular", "ufal", "economia", 8, { likes_count: 40, comments_count: 12 })];
     expect(rankFeedPosts(posts, context, "trending", now)[0].id).toBe("popular");
