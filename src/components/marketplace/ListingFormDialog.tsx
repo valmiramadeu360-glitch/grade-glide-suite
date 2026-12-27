@@ -9,7 +9,7 @@ import { Loader2, ImagePlus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { MEDIA_BUCKET, sectionOf, type Listing, type ListingPhoto, type ShopTipo } from "@/lib/marketplace";
+import { MEDIA_BUCKET, sectionOf, formatPreco, type Listing, type ListingPhoto, type ShopTipo } from "@/lib/marketplace";
 
 // A tabela "listings" e o bucket MEDIA_BUCKET ainda não estão no
 // types.ts gerado pelo Supabase — cast temporário até ele ser regenerado.
@@ -197,15 +197,19 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88dvh] overflow-y-auto rounded-[28px] sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[28px] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEditing ? "Editar anúncio" : "Novo anúncio"}</DialogTitle>
-          <DialogDescription>Até {MAX_FOTOS} fotos. Capriche no título e na primeira foto.</DialogDescription>
+          <DialogDescription>Monte um anúncio claro e atraente para os estudantes da sua universidade.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {/* Fotos */}
-          <div className="flex flex-wrap gap-2">
+        <div className="space-y-5">
+          <section className="space-y-3 rounded-2xl border border-border/50 bg-card/60 p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div><p className="text-sm font-extrabold">1. Fotos do anúncio</p><p className="text-xs text-muted-foreground">A primeira foto será a capa que aparece na vitrine.</p></div>
+              <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-extrabold text-primary">{totalFotos}/{MAX_FOTOS}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
             {existingPhotos.filter((p) => !removedPhotoIds.includes(p.id)).map((p) => (
               <div key={p.id} className="relative h-20 w-20 overflow-hidden rounded-xl border border-border/40">
                 <img src={p.publicUrl} alt="" className="h-full w-full object-cover" />
@@ -229,18 +233,24 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
                 <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleFilesChosen(e.target.files)} />
               </label>
             )}
-          </div>
+            </div>
+            <p className="text-[10px] text-muted-foreground">Imagens de até 8 MB cada. Prefira fotos nítidas, com boa iluminação e mostrando o produto real.</p>
+          </section>
 
-          <div className="space-y-1.5">
-            <Label>Título</Label>
-            <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Cálculo I — Guidorizzi, seminovo" maxLength={80} />
-          </div>
+          <section className="space-y-3 rounded-2xl border border-border/50 bg-card/60 p-3 sm:p-4">
+            <div><p className="text-sm font-extrabold">2. Informações principais</p><p className="text-xs text-muted-foreground">Um bom título ajuda as pessoas a encontrar seu anúncio.</p></div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2"><Label>Título</Label><span className="text-[10px] text-muted-foreground">{titulo.length}/80</span></div>
+              <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Livro de Cálculo I — seminovo" maxLength={80} />
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2"><Label>Descrição</Label><span className="text-[10px] text-muted-foreground">{descricao.length}/2000</span></div>
+              <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Conte o estado, diferenciais, o que está incluso e como combinar a entrega ou atendimento." maxLength={2000} rows={4} />
+            </div>
+          </section>
 
-          <div className="space-y-1.5">
-            <Label>Descrição</Label>
-            <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Detalhe o estado, motivo da venda, etc." maxLength={2000} rows={3} />
-          </div>
-
+          <section className="space-y-3 rounded-2xl border border-border/50 bg-card/60 p-3 sm:p-4">
+            <div><p className="text-sm font-extrabold">3. Preço e categoria</p><p className="text-xs text-muted-foreground">Essas informações ajudam a organizar os resultados.</p></div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Preço (R$)</Label>
@@ -267,6 +277,15 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
                 {PRODUTO_CATEGORIAS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
               </SelectContent>
             </Select>
+          </div>
+          </section>
+
+          <div className="rounded-2xl border border-primary/15 bg-primary/[0.045] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">Prévia do anúncio</p><p className="mt-1 truncate text-sm font-bold">{titulo.trim() || "Título do seu anúncio"}</p></div>
+              <p className="shrink-0 text-base font-black text-primary">{preco.trim() && Number.isFinite(Number(preco.replace(",", "."))) ? formatPreco(Number(preco.replace(",", "."))) : "A combinar"}</p>
+            </div>
+            <p className="mt-2 text-[10px] text-muted-foreground">{totalFotos} foto(s) · {categoria || "Categoria não selecionada"}</p>
           </div>
         </div>
 
