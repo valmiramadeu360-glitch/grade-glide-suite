@@ -59,26 +59,35 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
     if (nome.trim().length < 2) return toast({ title: "Dê um nome à sua loja", variant: "destructive" });
 
     setSaving(true);
+    const uploadedPaths: string[] = [];
     try {
       let logoPath = shop?.logo_url ?? null;
-      if (logoFile) {
-        const path = `${user.id}/shops/logo-${Date.now()}.${logoFile.name.split(".").pop() || "jpg"}`;
-        const { error: upErr } = await supabase.storage.from(MEDIA_BUCKET).upload(path, logoFile);
-        if (upErr) throw upErr;
-        logoPath = path;
-      }
+      let bannerPath = shop?.banner_url ?? null;
+      const uploadImage = async (file: File, prefix: string) => {
+        const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const path = user.id + "/shops/" + prefix + "-" + crypto.randomUUID() + "." + extension;
+        const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+        if (error) throw error;
+        uploadedPaths.push(path);
+        return path;
+      };
+      if (logoFile) logoPath = await uploadImage(logoFile, "logo");
+      if (bannerFile) bannerPath = await uploadImage(bannerFile, "banner");
 
-      const payload = { owner_user_id: user.id, tipo: shop?.tipo ?? tipo, nome: nome.trim(), bio: bio.trim() || null, logo_url: logoPath };
+      const payload = { owner_user_id: user.id, tipo: shop?.tipo ?? tipo, nome: nome.trim(), bio: bio.trim() || null, logo_url: logoPath, banner_url: bannerPath };
 
       const { data, error } = shop
         ? await db.from("shops").update(payload).eq("id", shop.id).select("*").single()
         : await db.from("shops").insert(payload).select("*").single();
 
       if (error) throw error;
+      const oldPaths = [logoFile ? shop?.logo_url : null, bannerFile ? shop?.banner_url : null].filter(Boolean) as string[];
+      if (oldPaths.length) await supabase.storage.from(MEDIA_BUCKET).remove(oldPaths);
       toast({ title: shop ? "Loja atualizada" : "Loja criada! Agora publique seu primeiro anúncio." });
       onSaved(data as Shop);
       onOpenChange(false);
     } catch (err: any) {
+      if (uploadedPaths.length) await supabase.storage.from(MEDIA_BUCKET).remove(uploadedPaths);
       toast({ title: "Não foi possível salvar", description: err.message, variant: "destructive" });
     } finally {
       setSaving(false);
