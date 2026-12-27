@@ -225,7 +225,7 @@ export default function Settings() {
       window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
       toast({ title: "Exportação concluída", description: "Seus dados foram preparados em um arquivo JSON." });
     } catch (e: unknown) {
-      toast({ title: "Erro ao exportar", description: e.message, variant: "destructive" });
+      toast({ title: "Erro ao exportar", description: e instanceof Error ? e.message : "Tente novamente.", variant: "destructive" });
     }
   }
 
