@@ -119,7 +119,7 @@ export default function MyShop() {
   // ---------- sem loja ainda ----------
   if (!shop) {
     return (
-      <div className="mx-auto max-w-md space-y-4 px-4 py-6">{switcher}<div className="flex flex-col items-center gap-4 py-10 text-center">
+      <div className="mx-auto max-w-xl space-y-5 px-4 py-6"><div className="space-y-1"><p className="text-xs font-extrabold uppercase tracking-[0.16em] text-primary">Área do vendedor</p><h1 className="text-2xl font-black tracking-tight">Sua loja começa aqui</h1><p className="text-sm text-muted-foreground">Escolha o que deseja oferecer à comunidade do campus.</p></div>{switcher}<div className="flex flex-col items-center gap-4 rounded-[28px] border border-dashed border-primary/25 bg-gradient-to-b from-primary/[0.07] to-card px-6 py-12 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary"><Store className="h-7 w-7" /></div>
         <h1 className="text-xl font-extrabold">Crie sua loja de {section.label.toLowerCase()}</h1>
         <p className="text-sm text-muted-foreground">Qualquer estudante pode vender. Sua loja aparece só para quem é da sua universidade.</p>
@@ -136,7 +136,7 @@ export default function MyShop() {
     <div className="page-stack">
       {switcher}
       {/* Cabeçalho da loja */}
-      <div className="flex items-center gap-4 rounded-[28px] border border-border/40 bg-card p-4">
+      <div className="relative flex items-center gap-3 overflow-hidden rounded-[28px] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:gap-4 sm:p-5">
         <Avatar className="h-16 w-16 border border-border/40">
           <AvatarImage src={shop.logo_url ? supabase.storage.from(MEDIA_BUCKET).getPublicUrl(shop.logo_url).data.publicUrl : undefined} className="object-cover" />
           <AvatarFallback className="bg-primary/10 text-primary"><Store className="h-6 w-6" /></AvatarFallback>
@@ -171,8 +171,8 @@ export default function MyShop() {
       ) : (
         <div className="space-y-2">
           {listings.map((l) => (
-            <div key={l.id} className="flex items-center gap-3 rounded-2xl border border-border/40 bg-card p-3">
-              <div onClick={() => navigate(`/marketplace/item/${l.id}`)} className="h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-xl bg-muted/40">
+            <div key={l.id} className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3 shadow-sm transition-colors hover:border-primary/25 sm:gap-4">
+              <button type="button" aria-label={"Ver anúncio " + l.titulo} onClick={() => navigate(`/marketplace/item/${l.id}`)} className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted/40 sm:h-[72px] sm:w-[72px]">
                 {l.coverUrl && <img src={l.coverUrl} alt="" className="h-full w-full object-cover" />}
               </div>
               <div className="min-w-0 flex-1">
@@ -188,7 +188,7 @@ export default function MyShop() {
                 <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" onClick={() => { setEditingListing(l); setListingDialogOpen(true); }}>
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-9 rounded-xl px-2 text-xs font-bold" onClick={() => togglePause(l)}>
+                <Button variant="ghost" size="sm" className="h-9 rounded-xl px-2 text-xs font-bold" onClick={() => togglePause(l)}>{l.is_active ? "Pausar" : "Reativar"}</Button>\n                <Button variant="ghost" size="icon" aria-label="Excluir anúncio" className="h-9 w-9 rounded-xl text-muted-foreground hover:text-destructive" onClick={() => setDeleteTarget(l)}> <Trash2 className="h-4 w-4" /> </Button>\n              </div>\n            </div>\n          ))}\n        </div>\n      )}\n\n      <ShopFormDialog open={shopDialogOpen} onOpenChange={setShopDialogOpen} shop={shop} onSaved={setShop} tipo={tipo} />\n      <ListingFormDialog open={listingDialogOpen} onOpenChange={setListingDialogOpen} shopId={shop.id} listing={editingListing} onSaved={load} shopTipo={tipo} />\n\n      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>\n        <AlertDialogContent>\n          <AlertDialogHeader>\n            <AlertDialogTitle>Excluir anúncio?</AlertDialogTitle>\n            <AlertDialogDescription>Isso remove "{deleteTarget?.titulo}" e suas fotos. Não pode ser desfeito.</AlertDialogDescription>\n          </AlertDialogHeader>\n          <AlertDialogFooter>\n            <AlertDialogCancel>Cancelar</AlertDialogCancel>\n            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground">Excluir</AlertDialogAction>\n          </AlertDialogFooter>\n        </AlertDialogContent>\n      </AlertDialog>\n    </div>\n  );\n}\n\nfunction StatCard
                   {l.is_active ? "Pausar" : "Reativar"}
                 </Button>
               </div>
