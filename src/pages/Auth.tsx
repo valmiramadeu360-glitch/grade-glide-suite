@@ -19,6 +19,7 @@ export default function Auth() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
 
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -43,11 +44,21 @@ export default function Auth() {
 
         setIsResetPassword(false);
       } else if (isSignUp) {
+        if (!acceptedLegal) {
+          throw new Error("Você precisa ler e aceitar os Termos de Uso e a Política de Privacidade para criar sua conta.");
+        }
+
+        const acceptedAt = new Date().toISOString();
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: { full_name: fullName }
+            data: {
+              full_name: fullName,
+              legal_terms_version: "1.0",
+              legal_privacy_version: "1.0",
+              legal_accepted_at: acceptedAt,
+            }
           }
         });
 
@@ -245,6 +256,25 @@ export default function Auth() {
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
+              </div>
+            )}
+
+            {isSignUp && (
+              <div className="rounded-2xl border border-border/70 bg-muted/20 p-4">
+                <label htmlFor="accept-legal" className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-muted-foreground">
+                  <input
+                    id="accept-legal"
+                    type="checkbox"
+                    checked={acceptedLegal}
+                    onChange={(event) => setAcceptedLegal(event.target.checked)}
+                    className="mt-1 h-4 w-4 shrink-0 accent-primary"
+                    required
+                  />
+                  <span>
+                    Li e aceito os <a href="/legal#terms" target="_blank" rel="noreferrer" className="font-semibold text-primary underline underline-offset-4">Termos de Uso</a> e a <a href="/legal#privacy" target="_blank" rel="noreferrer" className="font-semibold text-primary underline underline-offset-4">Política de Privacidade</a>. Entendo como meus dados serão utilizados no EduConect.
+                  </span>
+                </label>
+                <p className="mt-2 pl-7 text-xs text-muted-foreground">Versão 1.0 · O aceite será associado ao cadastro da sua conta.</p>
               </div>
             )}
 

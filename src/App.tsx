@@ -42,6 +42,7 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
 const Assistant = lazy(() => import("./pages/Assistant"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Legal = lazy(() => import("./pages/Legal"));
 const Community = lazy(() => import("./pages/Community"));
 const Communities = lazy(() => import("./pages/Communities"));
 const UniversityOnboarding = lazy(() => import("./pages/UniversityOnboarding").then(module => ({ default: module.UniversityOnboarding })));
@@ -212,6 +213,7 @@ const App = () => (
                   {/* Rotas de Acesso */}
                   <Route path="/auth" element={<PublicRoute><Auth /></PublicRoute>} />
                   <Route path="/reset-password" element={<ResetPassword />} />
+                  <Route path="/legal" element={<Legal />} />
                   <Route path="/onboarding" element={<OnboardingRoute />} />
 
                   {/* Uma única estrutura protegida preserva menus e cache entre as telas. */}
