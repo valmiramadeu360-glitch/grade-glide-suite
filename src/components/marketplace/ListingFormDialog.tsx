@@ -9,7 +9,7 @@ import { Loader2, ImagePlus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { MEDIA_BUCKET, sectionOf, formatPreco, type Listing, type ListingPhoto, type ShopTipo } from "@/lib/marketplace";
+import { IMAGE_EXTENSIONS, MEDIA_BUCKET, sectionOf, formatPreco, type Listing, type ListingPhoto, type ShopTipo } from "@/lib/marketplace";
 
 const MAX_FOTOS = 5;
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
@@ -94,7 +94,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
   function handleFilesChosen(files: FileList | null) {
     if (!files?.length) return;
     const selected = Array.from(files);
-    const valid = selected.filter((file) => file.type.startsWith("image/") && file.size <= MAX_FOTO_BYTES);
+    const valid = selected.filter((file) => file.type in IMAGE_EXTENSIONS && file.size <= MAX_FOTO_BYTES);
     if (valid.length !== selected.length) {
       toast({
         title: "Algumas imagens não foram aceitas",
@@ -153,7 +153,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
       const ordemBase = retainedPhotos.length ? Math.max(...retainedPhotos.map(photo => photo.ordem)) + 1 : 0;
       for (let i = 0; i < newFiles.length; i++) {
         const file = newFiles[i];
-        const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const extension = IMAGE_EXTENSIONS[file.type as keyof typeof IMAGE_EXTENSIONS];
         const path = `${user.id}/listings/${listingId}/${crypto.randomUUID()}.${extension}`;
         const { error: upErr } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
           contentType: file.type,
@@ -238,7 +238,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
               <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border/60 text-muted-foreground hover:bg-muted/40">
                 <ImagePlus className="h-5 w-5" />
                 <span className="text-[10px] font-semibold">Adicionar</span>
-                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { handleFilesChosen(e.target.files); e.currentTarget.value = ""; }} />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple className="hidden" onChange={(e) => { handleFilesChosen(e.target.files); e.currentTarget.value = ""; }} />
               </label>
             )}
             </div>
