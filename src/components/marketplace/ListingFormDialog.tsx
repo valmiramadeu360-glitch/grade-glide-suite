@@ -11,10 +11,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { MEDIA_BUCKET, sectionOf, formatPreco, type Listing, type ListingPhoto, type ShopTipo } from "@/lib/marketplace";
 
-// A tabela "listings" e o bucket MEDIA_BUCKET ainda não estão no
-// types.ts gerado pelo Supabase — cast temporário até ele ser regenerado.
-const db = supabase as any;
-
 const MAX_FOTOS = 5;
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 
@@ -54,6 +50,8 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
 
   useEffect(() => {
     if (!open) return;
+
+    let active = true;
     setTitulo(listing?.titulo ?? "");
     setDescricao(listing?.descricao ?? "");
     setPreco(listing?.preco != null ? String(listing.preco) : "");
@@ -61,19 +59,29 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
     setCondicao(listing?.condicao ?? "usado");
     setNewFiles([]);
     setRemovedPhotoIds([]);
+    setExistingPhotos([]);
 
     if (listing) {
-      db.from("listing_photos").select("*").eq("listing_id", listing.id).order("ordem").then(({ data }: any) => {
-        setExistingPhotos((data ?? []).map((p: ListingPhoto) => ({
-          ...p,
-          publicUrl: supabase.storage.from(MEDIA_BUCKET).getPublicUrl(p.url).data.publicUrl,
-        })));
-      });
-    } else {
-      setExistingPhotos([]);
+      void supabase
+        .from("listing_photos")
+        .select("*")
+        .eq("listing_id", listing.id)
+        .order("ordem")
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error) {
+            toast({ title: "Não foi possível carregar as fotos", description: error.message, variant: "destructive" });
+            return;
+          }
+          setExistingPhotos((data ?? []).map((photo: ListingPhoto) => ({
+            ...photo,
+            publicUrl: supabase.storage.from(MEDIA_BUCKET).getPublicUrl(photo.url).data.publicUrl,
+          })));
+        });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, listing]);
+
+    return () => { active = false; };
+  }, [open, listing, PRODUTO_CATEGORIAS, toast]);
 
   const totalFotos = existingPhotos.length - removedPhotoIds.length + newFiles.length;
 
@@ -130,11 +138,11 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
         condicao: isProduto ? condicao : null,
       };
 
-      if (isEditing) {
-        const { error } = await db.from("listings").update(payload).eq("id", listingId);
+      if (listingId) {
+        const { error } = await supabase.from("listings").update(payload).eq("id", listingId);
         if (error) throw error;
       } else {
-        const { data, error } = await db.from("listings").insert(payload).select("id").single();
+        const { data, error } = await supabase.from("listings").insert(payload).select("id").single();
         if (error) throw error;
         listingId = data.id;
         createdListingId = data.id;
@@ -152,7 +160,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
         });
         if (upErr) throw upErr;
         uploadedPaths.push(path);
-        const { error: photoError } = await db.from("listing_photos").insert({
+        const { error: photoError } = await supabase.from("listing_photos").insert({
           listing_id: listingId,
           url: path,
           ordem: ordemBase + i,
@@ -163,7 +171,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
       // Só remove fotos antigas depois que as novas estiverem salvas.
       for (const photoId of removedPhotoIds) {
         const photo = existingPhotos.find((p) => p.id === photoId);
-        const { error: deleteError } = await db.from("listing_photos").delete().eq("id", photoId);
+        const { error: deleteError } = await supabase.from("listing_photos").delete().eq("id", photoId);
         if (deleteError) throw deleteError;
         if (photo) {
           const { error: storageError } = await supabase.storage.from(MEDIA_BUCKET).remove([photo.url]);
@@ -174,16 +182,16 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
       toast({ title: isEditing ? "Anúncio atualizado" : "Anúncio publicado" });
       onSaved();
       onOpenChange(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (listingId && uploadedPaths.length) {
-        await db.from("listing_photos").delete().eq("listing_id", listingId).in("url", uploadedPaths);
+        await supabase.from("listing_photos").delete().eq("listing_id", listingId).in("url", uploadedPaths);
         await supabase.storage.from(MEDIA_BUCKET).remove(uploadedPaths);
       }
       if (createdListingId) {
-        const { error: rollbackError } = await db.from("listings").delete().eq("id", createdListingId);
+        const { error: rollbackError } = await supabase.from("listings").delete().eq("id", createdListingId);
         if (rollbackError) console.error("Falha ao desfazer anúncio incompleto:", rollbackError);
       }
-      toast({ title: "Não foi possível salvar", description: err.message, variant: "destructive" });
+      toast({ title: "Não foi possível salvar", description: err instanceof Error ? err.message : "Tente novamente.", variant: "destructive" });
     } finally {
       setSaving(false);
     }
