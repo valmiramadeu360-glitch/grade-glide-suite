@@ -366,7 +366,7 @@ export default function Connect() {
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase
         .from("posts")
-        .select("*")
+        .select("id,user_id,content,media_url,created_at")
         .eq("tag", "Vibe")
         .gte("created_at", since)
         .order("created_at", { ascending: false })
