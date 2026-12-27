@@ -83,6 +83,7 @@ function FullScreenLoader({ label }: { label?: string }) {
  */
 function ProtectedRoute() {
   const { user, loading } = useAuth();
+  const userId = user?.id;
   const { loading: tenantLoading, needsOnboarding } = useTenant();
   const { toast } = useToast();
   const [isBanned, setIsBanned] = useState<boolean | null>(null);
@@ -97,7 +98,7 @@ function ProtectedRoute() {
     setIsBanned(null);
 
     async function checkUserStatus() {
-      if (!user) {
+      if (!userId) {
         if (active) {
           setIsBanned(false);
           setCheckingBan(false);
@@ -109,7 +110,7 @@ function ProtectedRoute() {
         const { data, error } = await supabase
           .from("profiles")
           .select("is_banned")
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .maybeSingle();
 
         if (error) throw error;
@@ -137,7 +138,7 @@ function ProtectedRoute() {
 
     void checkUserStatus();
     return () => { active = false; };
-  }, [user?.id, toast, banCheckRetry]);
+  }, [userId, toast, banCheckRetry]);
 
   if (loading || checkingBan || tenantLoading) return <FullScreenLoader />;
 
@@ -180,27 +181,32 @@ function OnboardingRoute() {
  */
 function AdminRoute() {
   const { user, loading } = useAuth();
+  const userId = user?.id;
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
   useEffect(() => {
+    let active = true;
+    setIsAdmin(null);
+
     async function verifyAdmin() {
-      if (!user) {
+      if (loading) return;
+      if (!userId) {
         setIsAdmin(false);
         return;
       }
 
       try {
-        const { data } = await supabase.rpc("is_admin");
-        setIsAdmin(!!data);
+        const { data, error } = await supabase.rpc("is_admin");
+        if (error) throw error;
+        if (active) setIsAdmin(Boolean(data));
       } catch {
-        setIsAdmin(false);
+        if (active) setIsAdmin(false);
       }
     }
 
-    if (!loading) {
-      verifyAdmin();
-    }
-  }, [user, loading]);
+    void verifyAdmin();
+    return () => { active = false; };
+  }, [userId, loading]);
 
   if (loading || isAdmin === null) {
     return (
