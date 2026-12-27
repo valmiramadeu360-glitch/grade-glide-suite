@@ -110,7 +110,7 @@ export default function MyShop() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [user, tipo, toast]);
 
   useEffect(() => { load(); }, [load]);
 
