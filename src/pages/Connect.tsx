@@ -295,7 +295,7 @@ export default function Connect() {
     try {
       const { data, error } = await supabase
         .from("posts")
-        .select("id,user_id,content,title,created_at,updated_at,media_url,media_urls,video_url,document_url,tag,price,original_price,is_sold,event_at,event_location,author_badge,university_id")
+        .select("id,user_id,content,title,created_at,updated_at,media_url,media_urls,video_url,document_url,tag,price,original_price,is_sold,event_at,event_location,university_id")
         .or("tag.neq.Vibe,tag.is.null")
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
