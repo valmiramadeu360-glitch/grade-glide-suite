@@ -134,6 +134,7 @@ export default function MyShop() {
 
   return (
     <div className="page-stack">
+      <div className="space-y-1"><p className="text-xs font-extrabold uppercase tracking-[0.16em] text-primary">Painel do vendedor</p><h1 className="text-2xl font-black tracking-tight">Minha loja</h1><p className="text-sm text-muted-foreground">Acompanhe seus resultados e mantenha sua vitrine atualizada.</p></div>
       {switcher}
       {/* Cabeçalho da loja */}
       <div className="relative flex items-center gap-3 overflow-hidden rounded-[28px] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:gap-4 sm:p-5">
@@ -142,6 +143,7 @@ export default function MyShop() {
           <AvatarFallback className="bg-primary/10 text-primary"><Store className="h-6 w-6" /></AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
+          <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">Sua vitrine</p>
           <p className="truncate text-lg font-extrabold leading-tight">{shop.nome}</p>
           {shop.bio && <p className="mt-0.5 truncate text-sm text-muted-foreground">{shop.bio}</p>}
         </div>
@@ -165,9 +167,7 @@ export default function MyShop() {
       </div>
 
       {listings.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border/50 py-10 text-center text-sm text-muted-foreground">
-          Nenhum anúncio ainda — publique o primeiro.
-        </p>
+        <div className="rounded-[26px] border border-dashed border-border/60 bg-card/60 px-5 py-10 text-center"><div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><PlusCircle className="h-6 w-6" /></div><p className="font-extrabold">Sua vitrine está vazia</p><p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">Publique seu primeiro anúncio e comece a receber interessados do seu campus.</p><Button className="mt-4 rounded-xl" onClick={() => { setEditingListing(null); setListingDialogOpen(true); }}>Criar primeiro anúncio</Button></div>
       ) : (
         <div className="space-y-2">
           {listings.map((l) => (
@@ -245,7 +245,7 @@ function StatCard
 
 function StatCard({ icon: Icon, label, value }: { icon: typeof Store; label: string; value: number }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-2xl border border-border/40 bg-card py-3">
+    <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-border/50 bg-card py-4 shadow-sm">
       <Icon className="h-4 w-4 text-primary" />
       <span className="text-lg font-extrabold leading-none">{value}</span>
       <span className="text-[11px] text-muted-foreground">{label}</span>
