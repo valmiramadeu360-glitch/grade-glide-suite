@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Eye, Heart, Loader2, Pencil, PlusCircle, Store, Trash2, Search, PackageCheck, PauseCircle, PlayCircle, ExternalLink, TrendingUp } from "lucide-react";
@@ -30,6 +30,7 @@ export default function MyShop() {
   const section = SECTIONS.find((x) => x.id === tipo) ?? SECTIONS[0];
 
   const [loading, setLoading] = useState(true);
+  const loadRequest = useRef(0);
   const [shop, setShop] = useState<Shop | null>(null);
   const [listings, setListings] = useState<ListingRow[]>([]);
   const [shopDialogOpen, setShopDialogOpen] = useState(false);
@@ -40,6 +41,7 @@ export default function MyShop() {
   const [listingStatus, setListingStatus] = useState<"all" | "active" | "paused">("all");
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequest.current;
     if (!user) return;
     setLoading(true);
 
@@ -51,6 +53,7 @@ export default function MyShop() {
         .eq("tipo", tipo)
         .maybeSingle();
       if (shopError) throw shopError;
+      if (requestId !== loadRequest.current) return;
 
       const currentShop = shopRow as Shop | null;
       setShop(currentShop);
@@ -68,6 +71,7 @@ export default function MyShop() {
         supabase.rpc("get_shop_favorite_totals", { _shop_id: currentShop.id }),
       ]);
       if (listingsError) throw listingsError;
+      if (requestId !== loadRequest.current) return;
       if (totalsError) toast({ title: "Não foi possível carregar os favoritos", variant: "destructive" });
 
       const counts = new Map((totals ?? []).map(row => [row.listing_id, Number(row.favorite_count)]));
@@ -101,6 +105,7 @@ export default function MyShop() {
       });
       setListings(mapped);
     } catch (error) {
+      if (requestId !== loadRequest.current) return;
       console.error("Erro ao carregar painel da loja:", error);
       toast({
         title: "Não foi possível carregar sua loja",
@@ -108,7 +113,7 @@ export default function MyShop() {
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      if (requestId === loadRequest.current) setLoading(false);
     }
   }, [user, tipo, toast]);
 
