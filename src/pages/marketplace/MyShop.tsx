@@ -162,10 +162,24 @@ export default function MyShop() {
       </div>
 
       {/* Estatísticas */}
-      <div className="grid grid-cols-3 gap-3">
-        <StatCard icon={Store} label="Anúncios" value={listings.length} />
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <StatCard icon={PackageCheck} label="Ativos" value={activeListings} />
         <StatCard icon={Eye} label="Visualizações" value={totalViews} />
         <StatCard icon={Heart} label="Favoritos" value={totalFavorites} />
+      </div>
+
+      <div className="relative overflow-hidden rounded-[24px] border border-primary/15 bg-gradient-to-br from-primary/[0.09] via-card to-card p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><TrendingUp className="h-5 w-5" /></div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-extrabold">Sua loja está em movimento</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{totalViews > 0 ? "Seus anúncios já receberam " + totalViews + " visualizações. Mantenha fotos e preços atualizados para transformar visitas em conversas." : "Boas fotos, títulos objetivos e preços claros ajudam estudantes a encontrar seus produtos."}</p>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" className="h-9 rounded-xl bg-background/70 text-xs font-bold" onClick={() => navigate("/marketplace/loja/" + shop.id)}><ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Ver vitrine pública</Button>
+          <Button size="sm" className="h-9 rounded-xl text-xs font-bold" onClick={() => { setEditingListing(null); setListingDialogOpen(true); }}><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Novo anúncio</Button>
+        </div>
       </div>
 
       {/* Anúncios */}
