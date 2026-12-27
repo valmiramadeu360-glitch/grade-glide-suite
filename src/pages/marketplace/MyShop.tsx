@@ -157,8 +157,8 @@ export default function MyShop() {
       </div>
 
       {/* Anúncios */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-extrabold">Meus anúncios</h2>
+      <div className="flex items-end justify-between gap-3">
+        <div><h2 className="text-lg font-black tracking-tight">Seus anúncios</h2><p className="text-xs text-muted-foreground">Gerencie preços, disponibilidade e fotos.</p></div>
         <Button size="sm" className="gap-1.5 rounded-xl font-bold" onClick={() => { setEditingListing(null); setListingDialogOpen(true); }}>
           <PlusCircle className="h-4 w-4" /> Novo
         </Button>
@@ -174,7 +174,7 @@ export default function MyShop() {
             <div key={l.id} className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3 shadow-sm transition-colors hover:border-primary/25 sm:gap-4">
               <button type="button" aria-label={"Ver anúncio " + l.titulo} onClick={() => navigate(`/marketplace/item/${l.id}`)} className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted/40 sm:h-[72px] sm:w-[72px]">
                 {l.coverUrl && <img src={l.coverUrl} alt="" className="h-full w-full object-cover" />}
-              </div>
+              </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{l.titulo}</p>
                 <p className="text-sm font-extrabold text-primary">{formatPreco(l.preco)}</p>
@@ -188,7 +188,34 @@ export default function MyShop() {
                 <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" onClick={() => { setEditingListing(l); setListingDialogOpen(true); }}>
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-9 rounded-xl px-2 text-xs font-bold" onClick={() => togglePause(l)}>{l.is_active ? "Pausar" : "Reativar"}</Button>\n                <Button variant="ghost" size="icon" aria-label="Excluir anúncio" className="h-9 w-9 rounded-xl text-muted-foreground hover:text-destructive" onClick={() => setDeleteTarget(l)}> <Trash2 className="h-4 w-4" /> </Button>\n              </div>\n            </div>\n          ))}\n        </div>\n      )}\n\n      <ShopFormDialog open={shopDialogOpen} onOpenChange={setShopDialogOpen} shop={shop} onSaved={setShop} tipo={tipo} />\n      <ListingFormDialog open={listingDialogOpen} onOpenChange={setListingDialogOpen} shopId={shop.id} listing={editingListing} onSaved={load} shopTipo={tipo} />\n\n      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>\n        <AlertDialogContent>\n          <AlertDialogHeader>\n            <AlertDialogTitle>Excluir anúncio?</AlertDialogTitle>\n            <AlertDialogDescription>Isso remove "{deleteTarget?.titulo}" e suas fotos. Não pode ser desfeito.</AlertDialogDescription>\n          </AlertDialogHeader>\n          <AlertDialogFooter>\n            <AlertDialogCancel>Cancelar</AlertDialogCancel>\n            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground">Excluir</AlertDialogAction>\n          </AlertDialogFooter>\n        </AlertDialogContent>\n      </AlertDialog>\n    </div>\n  );\n}\n\nfunction StatCard
+                <Button variant="ghost" size="sm" className="h-9 rounded-xl px-2 text-xs font-bold" onClick={() => togglePause(l)}>{l.is_active ? "Pausar" : "Reativar"}</Button>
+                <Button variant="ghost" size="icon" aria-label="Excluir anúncio" className="h-9 w-9 rounded-xl text-muted-foreground hover:text-destructive" onClick={() => setDeleteTarget(l)}> <Trash2 className="h-4 w-4" /> </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ShopFormDialog open={shopDialogOpen} onOpenChange={setShopDialogOpen} shop={shop} onSaved={setShop} tipo={tipo} />
+      <ListingFormDialog open={listingDialogOpen} onOpenChange={setListingDialogOpen} shopId={shop.id} listing={editingListing} onSaved={load} shopTipo={tipo} />
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir anúncio?</AlertDialogTitle>
+            <AlertDialogDescription>Isso remove "{deleteTarget?.titulo}" e suas fotos. Não pode ser desfeito.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground">Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function StatCard
                   {l.is_active ? "Pausar" : "Reativar"}
                 </Button>
               </div>
