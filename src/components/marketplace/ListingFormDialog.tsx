@@ -117,6 +117,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
 
     setSaving(true);
     let createdListingId: string | null = null;
+    let listingId: string | undefined = listing?.id;
     const uploadedPaths: string[] = [];
     try {
       const payload = {
@@ -129,7 +130,6 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
         condicao: isProduto ? condicao : null,
       };
 
-      let listingId = listing?.id;
       if (isEditing) {
         const { error } = await db.from("listings").update(payload).eq("id", listingId);
         if (error) throw error;
