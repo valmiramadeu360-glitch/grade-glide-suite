@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,7 +28,8 @@ import {
   UserPlus, Users, Eye, Flag, ImagePlus, Camera, Clock, ArrowUpRight, Edit3, Save,
   AlertCircle, Info, Megaphone, GraduationCap, BookOpen, BriefcaseBusiness, Trophy,
   MessageCircle, Paperclip, AtSign, Hash, SlidersHorizontal, Filter, RefreshCw,
-  Building2, ShieldCheck
+  Building2, ShieldCheck,
+  type LucideIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -103,14 +104,14 @@ const ACADEMIC_TAGS = [
 
 const MARKET_TAGS = ["Venda", "Compra", "Serviço", "Troca", "Doação"];
 
-const ROLE_BADGES: Record<string, { label: string; icon: any }> = {
+const ROLE_BADGES: Record<string, { label: string; icon: LucideIcon }> = {
   professor: { label: "Professor", icon: GraduationCap },
   university_official: { label: "Institucional", icon: Building2 },
   admin: { label: "Admin", icon: ShieldCheck },
   journalist: { label: "Jornalista", icon: Newspaper },
 };
 
-const POST_CATEGORY_ICONS: Record<string, any> = {
+const POST_CATEGORY_ICONS: Record<string, LucideIcon> = {
   Geral: Globe,
   Dúvida: MessageCircle,
   Oportunidade: BriefcaseBusiness,
@@ -130,6 +131,7 @@ const POST_CATEGORY_ICONS: Record<string, any> = {
 
 export default function Connect() {
   const { user } = useAuth();
+  const userId = user?.id;
   const { university } = useTenant();
   const queryClient = useQueryClient();
   const scope = queryKeys.scope(user?.id, university?.id);
@@ -253,12 +255,6 @@ export default function Connect() {
   }, [posts, showSavedOnly, searchTerm, feedMode, myProfile, university?.id, communityIds, followingIds]);
 
   useEffect(() => {
-    if (!user) return;
-    loadProfile();
-    loadRoles();
-  }, [user?.id, university?.id]);
-
-  useEffect(() => {
     const postId = searchParams.get("post");
     if (postId && posts.length > 0) {
       const post = posts.find((item) => item.id === postId);
@@ -294,13 +290,13 @@ export default function Connect() {
     return new Map<string, Profile>((data ?? []).map((profile) => [profile.id, profile]));
   }
 
-  async function loadProfile() {
-    if (!user) return;
+  const loadProfile = useCallback(async () => {
+    if (!userId) return;
     try {
       const { data, error } = await supabase
         .from("profiles")
         .select("id, full_name, avatar_url, course, course_id, university_id")
-        .eq("id", user.id)
+        .eq("id", userId)
         .maybeSingle();
 
       if (error) throw error;
@@ -309,22 +305,28 @@ export default function Connect() {
     } catch (error) {
       console.error("Erro ao carregar perfil:", error);
     }
-  }
+  }, [userId]);
 
-  async function loadRoles() {
-    if (!user) return;
+  const loadRoles = useCallback(async () => {
+    if (!userId) return;
     try {
       const { data, error } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", user.id);
+        .eq("user_id", userId);
 
       if (error) throw error;
       setMyRoles(data?.map((item) => item.role) ?? []);
     } catch (error) {
       console.error("Erro ao carregar permissões:", error);
     }
-  }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    void loadProfile();
+    void loadRoles();
+  }, [userId, university?.id, loadProfile, loadRoles]);
 
   async function loadPosts() {
     return queryClient.invalidateQueries({ queryKey: postsKey });
@@ -555,11 +557,11 @@ export default function Connect() {
       toast({ title: "Publicação criada!", description: "Sua publicação foi adicionada ao feed." });
       closeComposer();
       loadPosts();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao publicar:", error);
       toast({
         title: "Não foi possível publicar",
-        description: error?.message || "Tente novamente.",
+        description: error instanceof Error ? error.message : "Tente novamente.",
         variant: "destructive",
       });
     } finally {
