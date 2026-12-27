@@ -6,6 +6,7 @@ import { useTenant } from "@/hooks/useTenant";
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { queryKeys, PAGE_SIZE } from "@/lib/queryKeys";
 import { groupVibes } from "@/lib/vibeGroups";
+import { rankFeedPosts } from "@/lib/feedRanking";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -193,42 +194,23 @@ export default function Connect() {
 
   const filteredPosts = useMemo(() => {
     let result = [...posts];
-
-    if (showSavedOnly) {
-      result = result.filter((post) => post.user_saved);
-    }
+    if (showSavedOnly) result = result.filter((post) => post.user_saved);
 
     if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase().trim();
-      result = result.filter(
-        (post) =>
-          post.content?.toLowerCase().includes(term) ||
-          post.title?.toLowerCase().includes(term) ||
-          post.tag?.toLowerCase().includes(term) ||
-          post.profiles?.full_name?.toLowerCase().includes(term)
+      const term = searchTerm.toLocaleLowerCase("pt-BR").trim();
+      result = result.filter((post) =>
+        [post.content, post.title, post.tag, post.profiles?.full_name]
+          .some((value) => value?.toLocaleLowerCase("pt-BR").includes(term))
       );
     }
 
-    if (feedMode === "trending") {
-      result.sort(
-        (a, b) => b.likes_count + b.comments_count - (a.likes_count + a.comments_count)
-      );
-    }
-
-    if (feedMode === "university" && myProfile?.university_id) {
-      result = result.filter(
-        (post) => !post.university_id || post.university_id === myProfile.university_id
-      );
-    }
-
-    if (feedMode === "course" && myProfile?.course_id) {
-      result = result.filter(
-        (post) => !post.profiles?.course_id || post.profiles.course_id === myProfile.course_id
-      );
-    }
-
-    return result;
-  }, [posts, showSavedOnly, searchTerm, feedMode, myProfile]);
+    return rankFeedPosts(result, {
+      universityId: myProfile?.university_id ?? university?.id ?? null,
+      courseId: myProfile?.course_id ?? null,
+      communityIds: new Set<string>(),
+      followingIds: new Set<string>(),
+    }, feedMode);
+  }, [posts, showSavedOnly, searchTerm, feedMode, myProfile, university?.id]);
 
   useEffect(() => {
     if (!user) return;
@@ -843,30 +825,61 @@ export default function Connect() {
 
   function renderVibes() {
     return (
-      <section className="mb-6">
-        <h2 className="mb-3 text-base font-semibold">Vibes</h2>
+      <section className="mb-6 overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-primary/[0.08] via-card to-card p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <h2 className="text-base font-bold tracking-tight">Sua Vibe</h2>
+              <Badge variant="secondary" className="text-[10px]">24 horas</Badge>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">Momentos rápidos de quem faz parte do seu campus.</p>
+          </div>
+          <Button size="sm" variant="outline" className="shrink-0 gap-1.5 rounded-full" onClick={() => openComposer(true)}>
+            <Plus className="h-3.5 w-3.5" /> Criar
+          </Button>
+        </div>
         <ScrollArea className="w-full whitespace-nowrap">
-          <div className="flex gap-3 pb-2">
-            <div className="relative w-[76px] shrink-0">
-              <Button variant="ghost" aria-label={myVibeGroup ? "Ver meus Vibes" : "Criar Vibe"}
+          <div className="flex gap-4 pb-2">
+            <div className="w-[72px] shrink-0">
+              <button type="button" aria-label={myVibeGroup ? "Ver suas Vibes" : "Criar sua Vibe"}
                 onClick={() => myVibeGroup ? handleVibeClick(myVibeGroup.items[0]) : openComposer(true)}
-                className={cn("h-[76px] w-[76px] rounded-full border-2 p-[3px]", myVibeGroup ? "border-primary" : "border-dashed border-primary/50")}>
-                <Avatar className="h-full w-full"><AvatarImage src={myAvatar ?? undefined} className="object-cover" /><AvatarFallback>Eu</AvatarFallback></Avatar>
-              </Button>
-              <Button size="icon" aria-label="Adicionar Vibe" onClick={() => openComposer(true)} className="absolute bottom-6 right-0 h-7 w-7 rounded-full border-2 border-background"><Plus className="h-4 w-4" /></Button>
-              <p className="mt-2 text-center text-[10px] font-medium">Seus Vibes{myVibeGroup ? ` (${myVibeGroup.items.length})` : ""}</p>
+                className="group relative mx-auto block rounded-full p-[3px] transition-transform active:scale-95">
+                <span className={cn("absolute inset-0 rounded-full", myVibeGroup ? "bg-gradient-to-tr from-primary via-fuchsia-500 to-amber-400" : "border-2 border-dashed border-primary/60")} />
+                <Avatar className="relative h-[66px] w-[66px] border-[3px] border-background">
+                  <AvatarImage src={myAvatar ?? undefined} className="object-cover" />
+                  <AvatarFallback>Eu</AvatarFallback>
+                </Avatar>
+                <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm">
+                  <Plus className="h-3.5 w-3.5" />
+                </span>
+              </button>
+              <p className="mt-2 truncate text-center text-[11px] font-semibold">Sua Vibe</p>
+              <p className="text-center text-[10px] text-muted-foreground">{myVibeGroup ? `${myVibeGroup.items.length} momento(s)` : "Compartilhe"}</p>
             </div>
             {vibeGroups.filter(group => group.userId !== user?.id).map(group => {
               const vibe = group.items[group.items.length - 1];
               return (
-                <Button variant="ghost" key={group.userId} onClick={() => handleVibeClick(group.items[0])}
-                  aria-label={`Ver Vibes de ${vibe.profiles?.full_name || "estudante"} (${group.items.length})`}
-                  className="h-auto w-[76px] shrink-0 flex-col gap-2 p-0 hover:bg-transparent">
-                  <Avatar className="h-[76px] w-[76px] border-[3px] border-primary"><AvatarImage src={vibe.profiles?.avatar_url ?? undefined} /><AvatarFallback>{getProfileInitials(vibe.profiles)}</AvatarFallback></Avatar>
-                  <span className="w-full truncate text-center text-[10px]">{vibe.profiles?.full_name || "Estudante"}{group.items.length > 1 ? ` (${group.items.length})` : ""}</span>
-                </Button>
+                <button type="button" key={group.userId} onClick={() => handleVibeClick(group.items[0])}
+                  aria-label={`Ver Vibes de ${vibe.profiles?.full_name || "estudante"}`}
+                  className="group w-[72px] shrink-0 text-center">
+                  <span className="mx-auto block rounded-full bg-gradient-to-tr from-primary via-fuchsia-500 to-amber-400 p-[3px] transition-transform group-active:scale-95">
+                    <Avatar className="h-[66px] w-[66px] border-[3px] border-background">
+                      <AvatarImage src={vibe.profiles?.avatar_url ?? undefined} className="object-cover" />
+                      <AvatarFallback>{getProfileInitials(vibe.profiles)}</AvatarFallback>
+                    </Avatar>
+                  </span>
+                  <span className="mt-2 block truncate text-[11px] font-medium">{vibe.profiles?.full_name?.split(" ")[0] || "Estudante"}</span>
+                  <span className="block text-[10px] text-muted-foreground">{group.items.length > 1 ? `${group.items.length} momentos` : formatPostDate(vibe.created_at)}</span>
+                </button>
               );
             })}
+            {vibeGroups.length <= 1 && (
+              <div className="flex min-w-[170px] items-center gap-2 rounded-2xl border border-dashed border-border/80 px-3 py-2 text-xs text-muted-foreground">
+                <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+                As novidades do campus aparecem aqui.
+              </div>
+            )}
           </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
@@ -877,8 +890,8 @@ export default function Connect() {
   function renderComposer() {
     return (
       <Dialog open={composerOpen} onOpenChange={(open) => (open ? setComposerOpen(true) : closeComposer())}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden">
-          <DialogHeader className="px-6 pt-6 pb-4 border-b">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[92dvh] p-0 overflow-hidden rounded-2xl sm:w-full">
+          <DialogHeader className="px-4 pt-4 pb-3 border-b sm:px-6 sm:pt-6 sm:pb-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <DialogTitle className="text-xl">
@@ -896,7 +909,7 @@ export default function Connect() {
             </div>
           </DialogHeader>
 
-          <div className="max-h-[75vh] overflow-y-auto px-6 py-5">
+          <div className="max-h-[calc(92dvh-150px)] overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
             <div className="flex gap-3">
               <Avatar className="h-10 w-10 shrink-0">
                 <AvatarImage src={myAvatar ?? undefined} />
@@ -1138,7 +1151,7 @@ export default function Connect() {
             )}
           </div>
 
-          <div className="border-t px-6 py-4 flex items-center justify-between gap-3">
+          <div className="sticky bottom-0 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-6 sm:py-4 flex items-center justify-between gap-3">
             <div className="text-xs text-muted-foreground hidden sm:block">
               {isVibe ? "Seu status desaparecerá após 24 horas." : "Revise as informações antes de publicar."}
             </div>
@@ -1176,8 +1189,8 @@ export default function Connect() {
     const CategoryIcon = post.tag ? POST_CATEGORY_ICONS[post.tag] ?? Tag : Globe;
 
     return (
-      <Card key={post.id} className="overflow-hidden border-border/70 shadow-sm hover:shadow-md transition-shadow">
-        <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-3">
+      <Card key={post.id} className="overflow-hidden rounded-2xl border-border/70 bg-card shadow-sm transition-shadow hover:shadow-md">
+        <CardHeader className="p-3 pb-2 sm:p-5 sm:pb-3">
           <div className="flex items-start gap-3">
             <button type="button" onClick={() => openProfile(post.user_id)} className="shrink-0">
               <Avatar className="h-10 w-10">
@@ -1264,31 +1277,30 @@ export default function Connect() {
           )}
         </CardHeader>
 
-        <CardContent className="px-4 pb-3 sm:px-5">
+        <CardContent className="px-3 pb-3 sm:px-5">
           {post.title && <h3 className="font-semibold text-lg mb-2 leading-snug">{post.title}</h3>}
           <p className="text-sm leading-6 whitespace-pre-wrap break-words">{post.content}</p>
 
           {post.media_urls && post.media_urls.length > 0 && (
-            <div className={cn("grid gap-2 mt-4", post.media_urls.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
+            <div className={cn("mt-4 grid gap-1.5 sm:gap-2", post.media_urls.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
               {post.media_urls.map((url, index) => (
-                <div
-                  key={`${url}-${index}`}
-                  className={cn("overflow-hidden rounded-xl border bg-muted", post.media_urls?.length === 1 ? "max-h-[520px]" : "aspect-square")}
-                >
-                  <img src={url} alt="" className="h-full w-full object-cover" />
+                <div key={`${url}-${index}`}
+                  className={cn("overflow-hidden bg-muted", post.media_urls?.length === 1 ? "max-h-[min(72svh,680px)] rounded-xl border" : "aspect-square rounded-lg sm:rounded-xl")}>
+                  <img src={url} alt={`Imagem ${index + 1} da publicação`} loading="lazy" decoding="async"
+                    className={cn("h-full w-full", post.media_urls?.length === 1 ? "object-contain" : "object-cover")} />
                 </div>
               ))}
             </div>
           )}
 
           {!post.media_urls && post.media_url && !post.video_url && !post.document_url && (
-            <div className="mt-4 rounded-xl overflow-hidden border bg-muted max-h-[520px]">
-              <img src={post.media_url} alt="" className="w-full object-cover" />
+            <div className="mt-4 flex max-h-[min(72svh,680px)] items-center justify-center overflow-hidden rounded-xl border bg-muted">
+              <img src={post.media_url} alt="Imagem da publicação" loading="lazy" decoding="async" className="max-h-[min(72svh,680px)] w-full object-contain" />
             </div>
           )}
 
           {post.video_url && (
-            <div className="mt-4 rounded-xl overflow-hidden border bg-black">
+            <div className="mt-4 overflow-hidden rounded-xl border bg-black">
               <FeedVideo src={post.video_url} />
             </div>
           )}
@@ -1519,7 +1531,7 @@ export default function Connect() {
     }
 
     return (
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         {filteredPosts.map((post) => renderPostCard(post))}
         {postsQuery.hasNextPage && <Button variant="outline" className="w-full" disabled={postsQuery.isFetchingNextPage} onClick={() => postsQuery.fetchNextPage()}>{postsQuery.isFetchingNextPage ? <Loader2 className="h-4 w-4 animate-spin" /> : "Carregar mais"}</Button>}
         {postsQuery.isFetchNextPageError && <p className="text-center text-sm text-destructive">Não foi possível carregar mais publicações. Tente novamente.</p>}
@@ -1647,13 +1659,13 @@ export default function Connect() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen min-w-0 bg-background">
       <PullToRefreshIndicator {...ptr} />
-      <div className="w-full min-w-0">
+      <main className="mx-auto w-full max-w-[820px] min-w-0 px-2 pb-[max(6rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-6">
         {renderVibes()}
         {renderFeedHeader()}
         {renderFeed()}
-      </div>
+      </main>
 
       {renderComposer()}
       {renderCommentsDialog()}
