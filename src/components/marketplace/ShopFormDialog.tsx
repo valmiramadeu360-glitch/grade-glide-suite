@@ -9,7 +9,7 @@ import { Loader2, Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { MEDIA_BUCKET, sectionOf, type Shop, type ShopTipo } from "@/lib/marketplace";
+import { IMAGE_EXTENSIONS, MEDIA_BUCKET, sectionOf, type Shop, type ShopTipo } from "@/lib/marketplace";
 
 interface ShopFormDialogProps {
   open: boolean;
@@ -46,7 +46,7 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
 
   function chooseImage(file: File | undefined, kind: "logo" | "banner") {
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) { toast({ title: "Imagem não aceita", description: "Escolha uma imagem de até 5 MB.", variant: "destructive" }); return; }
+    if (!(file.type in IMAGE_EXTENSIONS) || file.size > 5 * 1024 * 1024) { toast({ title: "Imagem não aceita", description: "Escolha uma imagem de até 5 MB.", variant: "destructive" }); return; }
     const preview = URL.createObjectURL(file);
     if (kind === "logo") { setLogoFile(file); setLogoPreview(preview); } else { setBannerFile(file); setBannerPreview(preview); }
   }
@@ -61,7 +61,7 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
       let logoPath = shop?.logo_url ?? null;
       let bannerPath = shop?.banner_url ?? null;
       const uploadImage = async (file: File, prefix: string) => {
-        const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const extension = IMAGE_EXTENSIONS[file.type as keyof typeof IMAGE_EXTENSIONS];
         const path = user.id + "/shops/" + prefix + "-" + crypto.randomUUID() + "." + extension;
         const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
         if (error) throw error;
@@ -107,7 +107,7 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
             </div>
             <label className="inline-flex cursor-pointer items-center rounded-xl border border-border/60 bg-card px-3 py-2 text-xs font-bold hover:border-primary/40">
               Escolher imagem de capa
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => { chooseImage(e.target.files?.[0], "banner"); e.currentTarget.value = ""; }} />
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="hidden" onChange={(e) => { chooseImage(e.target.files?.[0], "banner"); e.currentTarget.value = ""; }} />
             </label>
             <div className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3">
               <Avatar className="h-16 w-16 border border-border/40">
