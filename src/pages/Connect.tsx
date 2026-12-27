@@ -489,6 +489,9 @@ export default function Connect() {
       });
       return;
     }
+    if (allowed.length !== files.length) {
+      toast({ title: "Alguns arquivos foram ignorados", description: "Verifique o formato e o limite de tamanho permitido.", variant: "destructive" });
+    }
 
     const newFiles =
       mediaType === "image" ? [...selectedFiles, ...allowed].slice(0, 6) : [allowed[0]];
