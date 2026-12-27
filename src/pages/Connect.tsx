@@ -24,7 +24,7 @@ import {
   Globe, Heart, MessageSquare, MoreHorizontal, Image as ImageIcon, FileText, Video,
   Send, Loader2, Trash2, Download, Bookmark, Share2, X, Plus, Newspaper, PenLine,
   ExternalLink, Pin, Store, Check, UploadCloud, Search, ShoppingBag, Tag, ChevronRight, CheckCircle2,
-  Music, Smile, Link as LinkIcon, CalendarDays, MapPin, BarChart3, Sparkles, Brain,
+  Smile, Link as LinkIcon, CalendarDays, MapPin, Sparkles, Brain,
   UserPlus, Users, Eye, Flag, ImagePlus, Camera, Clock, ArrowUpRight, Edit3, Save,
   AlertCircle, Info, Megaphone, GraduationCap, BookOpen, BriefcaseBusiness, Trophy,
   MessageCircle, Paperclip, AtSign, Hash, SlidersHorizontal, Filter, RefreshCw,
@@ -177,7 +177,6 @@ export default function Connect() {
   const [eventAt, setEventAt] = useState("");
   const [eventLocation, setEventLocation] = useState("");
   const [isVibe, setIsVibe] = useState(false);
-  const [musicRef, setMusicRef] = useState("");
   const [editContent, setEditContent] = useState("");
   const [commentText, setCommentText] = useState("");
   const showSavedOnly = searchParams.get("saved") === "1";
@@ -745,7 +744,6 @@ export default function Connect() {
     setEventAt("");
     setEventLocation("");
     setIsVibe(false);
-    setMusicRef("");
     setEditingPost(null);
   }
 
@@ -1023,7 +1021,7 @@ export default function Connect() {
 
                 <div>
                   <Label className="text-sm font-semibold">Adicionar ao post</Label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
                     <Button
                       type="button"
                       variant={mediaType === "image" ? "secondary" : "outline"}
@@ -1050,15 +1048,6 @@ export default function Connect() {
                     >
                       <FileText className="h-4 w-4" />
                       Arquivo
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="justify-start gap-2"
-                      onClick={() => toast({ title: "Enquetes", description: "Recurso pronto para expansão." })}
-                    >
-                      <BarChart3 className="h-4 w-4" />
-                      Enquete
                     </Button>
                   </div>
 
@@ -1118,16 +1107,7 @@ export default function Connect() {
 
             {isVibe && (
               <div className="mt-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Music className="h-4 w-4" />
-                  <Label className="text-sm">Música</Label>
-                  <span className="text-xs text-muted-foreground">opcional</span>
-                </div>
-                <Input
-                  value={musicRef}
-                  onChange={(event) => setMusicRef(event.target.value)}
-                  placeholder="Cole um link de música, se quiser"
-                />
+                <p className="mb-3 text-xs text-muted-foreground">Adicione uma foto ou compartilhe uma frase. Sua Vibe fica disponível por 24 horas.</p>
                 <div className="mt-3">
                   <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
                   <Button type="button" variant="outline" className="gap-2" onClick={() => fileInputRef.current?.click()}>
