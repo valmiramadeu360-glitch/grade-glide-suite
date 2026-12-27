@@ -30,6 +30,8 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
   const [bio, setBio] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -37,8 +39,20 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
     setNome(shop?.nome ?? "");
     setBio(shop?.bio ?? "");
     setLogoFile(null);
+    setBannerFile(null);
     setLogoPreview(shop?.logo_url ? supabase.storage.from(MEDIA_BUCKET).getPublicUrl(shop.logo_url).data.publicUrl : null);
+    setBannerPreview(shop?.banner_url ? supabase.storage.from(MEDIA_BUCKET).getPublicUrl(shop.banner_url).data.publicUrl : null);
   }, [open, shop]);
+
+  useEffect(() => { if (logoPreview?.startsWith("blob:")) return () => URL.revokeObjectURL(logoPreview); }, [logoPreview]);
+  useEffect(() => { if (bannerPreview?.startsWith("blob:")) return () => URL.revokeObjectURL(bannerPreview); }, [bannerPreview]);
+
+  function chooseImage(file: File | undefined, kind: "logo" | "banner") {
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) { toast({ title: "Imagem não aceita", description: "Escolha uma imagem de até 5 MB.", variant: "destructive" }); return; }
+    const preview = URL.createObjectURL(file);
+    if (kind === "logo") { setLogoFile(file); setLogoPreview(preview); } else { setBannerFile(file); setBannerPreview(preview); }
+  }
 
   async function handleSave() {
     if (!user) return;
