@@ -121,11 +121,35 @@ export default function Communities() {
 
       // Inclusão do criador como membro
       if (newCommunity) {
-        await supabase.from("community_members").insert({
-          community_id: newCommunity.id,
-          user_id: user.id,
-          role: "member",
-        });
+        const { error: membershipError } = await supabase
+          .from("community_members")
+          .insert({
+            community_id: newCommunity.id,
+            user_id: user.id,
+            role: "member",
+          });
+
+        if (membershipError) {
+          // Avoid presenting a group as successfully created when its creator
+          // could not be enrolled as the first member.
+          const { error: cleanupError } = await supabase
+            .from("communities")
+            .delete()
+            .eq("id", newCommunity.id);
+
+          if (cleanupError) {
+            console.error("Community membership failed and cleanup was blocked:", {
+              membershipError,
+              cleanupError,
+              communityId: newCommunity.id,
+            });
+            throw new Error(
+              "O grupo foi criado, mas não foi possível concluir sua entrada como membro. A equipe precisará verificar esse cadastro."
+            );
+          }
+
+          throw membershipError;
+        }
 
         toast({
           title: "Grupo criado com sucesso!",
