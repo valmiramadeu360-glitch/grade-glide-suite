@@ -20,6 +20,20 @@ describe("academic feed discovery", () => {
     expect(rankFeedPosts(posts, context, "course", now).map(p => p.id)).toEqual(["a", "b"]);
   });
 
+  it("filters university posts using the post tenant when author profile is unavailable", () => {
+    const posts = [
+      { ...post("tenant", "ufal", "economia", 1), profiles: null },
+      { ...post("other", "outra", "economia", 1), profiles: null },
+    ];
+    expect(rankFeedPosts(posts, context, "university", now).map(p => p.id)).toEqual(["tenant"]);
+  });
+
+  it("handles invalid timestamps and negative engagement without breaking ordering", () => {
+    const malformed = { ...post("bad", "ufal", "economia", 1), created_at: "not-a-date", likes_count: -10, comments_count: Number.NaN };
+    const valid = post("valid", "ufal", "economia", 100);
+    expect(rankFeedPosts([malformed, valid], context, "for-you", now).map(p => p.id)).toEqual(["valid", "bad"]);
+  });
+
   it("explains a course recommendation", () => {
     expect(explainPost(post("a", "ufal", "economia", 1), context)).toBe("Relacionado ao seu curso");
   });
