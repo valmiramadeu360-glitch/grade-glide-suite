@@ -1611,14 +1611,14 @@ export default function Connect() {
     const index = items.findIndex(item => item.id === viewingVibe.id);
     return (
       <Dialog open={!!viewingVibe} onOpenChange={(open) => !open && setViewingVibe(null)}>
-        <DialogContent className="max-w-lg p-0 overflow-hidden">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl p-0">
           <DialogHeader className="sr-only"><DialogTitle>Vibes</DialogTitle><DialogDescription>Momentos de {viewingVibe.profiles?.full_name || "estudante"}</DialogDescription></DialogHeader>
           <div className="flex gap-1 px-4 pt-4" aria-label={`Vibe ${index + 1} de ${items.length}`}>
             {items.map((item, position) => <div key={item.id} className={cn("h-1 flex-1 rounded-full", position <= index ? "bg-primary" : "bg-muted")} />)}
           </div>
           <div className="relative">
             {viewingVibe.media_url ? (
-              <img src={viewingVibe.media_url} alt="" className="w-full max-h-[65vh] object-cover" />
+              <img src={viewingVibe.media_url} alt="" className="max-h-[72svh] w-full bg-black object-contain" />
             ) : (
               <div className="min-h-[350px] flex items-center justify-center p-10 bg-muted">
                 <p className="text-center text-lg font-medium whitespace-pre-wrap">{viewingVibe.content}</p>
