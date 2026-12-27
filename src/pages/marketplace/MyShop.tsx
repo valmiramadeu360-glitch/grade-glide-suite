@@ -184,7 +184,7 @@ export default function MyShop() {
 
       {/* Anúncios */}
       <div className="flex items-end justify-between gap-3">
-        <div><h2 className="text-lg font-black tracking-tight">Seus anúncios</h2><p className="text-xs text-muted-foreground">Gerencie preços, disponibilidade e fotos.</p></div>
+        <div><h2 className="text-lg font-black tracking-tight">Seus anúncios</h2><p className="text-xs text-muted-foreground">{listings.length} no total · {activeListings} ativos · {pausedListings} pausados</p></div>
         <Button size="sm" className="gap-1.5 rounded-xl font-bold" onClick={() => { setEditingListing(null); setListingDialogOpen(true); }}>
           <PlusCircle className="h-4 w-4" /> Novo
         </Button>
@@ -193,8 +193,24 @@ export default function MyShop() {
       {listings.length === 0 ? (
         <div className="rounded-[26px] border border-dashed border-border/60 bg-card/60 px-5 py-10 text-center"><div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><PlusCircle className="h-6 w-6" /></div><p className="font-extrabold">Sua vitrine está vazia</p><p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">Publique seu primeiro anúncio e comece a receber interessados do seu campus.</p><Button className="mt-4 rounded-xl" onClick={() => { setEditingListing(null); setListingDialogOpen(true); }}>Criar primeiro anúncio</Button></div>
       ) : (
-        <div className="space-y-2">
-          {listings.map((l) => (
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={listingSearch} onChange={(e) => setListingSearch(e.target.value)} placeholder="Buscar nos seus anúncios..." className="h-11 rounded-xl bg-card pl-10" />
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {([{ id: "all", label: "Todos (" + listings.length + ")" }, { id: "active", label: "Ativos (" + activeListings + ")" }, { id: "paused", label: "Pausados (" + pausedListings + ")" }] as const).map((filter) => (
+              <button key={filter.id} type="button" aria-pressed={listingStatus === filter.id} onClick={() => setListingStatus(filter.id)} className={cn("shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold transition-colors", listingStatus === filter.id ? "border-primary bg-primary text-primary-foreground" : "border-border/60 bg-card text-muted-foreground hover:text-foreground")}>{filter.label}</button>
+            ))}
+          </div>
+          {visibleListings.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border/60 bg-card/60 px-5 py-8 text-center">
+              <p className="font-bold">Nenhum anúncio encontrado</p>
+              <p className="mt-1 text-xs text-muted-foreground">Tente mudar o filtro ou o termo da busca.</p>
+              <Button variant="ghost" size="sm" className="mt-2" onClick={() => { setListingSearch(""); setListingStatus("all"); }}>Limpar busca</Button>
+            </div>
+          ) : <div className="space-y-2">
+          {visibleListings.map((l) => (
             <div key={l.id} className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-3 shadow-sm transition-colors hover:border-primary/25 sm:gap-4">
               <button type="button" aria-label={"Ver anúncio " + l.titulo} onClick={() => navigate(`/marketplace/item/${l.id}`)} className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted/40 sm:h-[72px] sm:w-[72px]">
                 {l.coverUrl && <img src={l.coverUrl} alt="" className="h-full w-full object-cover" />}
@@ -209,14 +225,15 @@ export default function MyShop() {
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
-                <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" onClick={() => { setEditingListing(l); setListingDialogOpen(true); }}>
+                <Button variant="ghost" size="icon" aria-label={"Editar " + l.titulo} className="h-9 w-9 rounded-xl" onClick={() => { setEditingListing(l); setListingDialogOpen(true); }}>
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-9 rounded-xl px-2 text-xs font-bold" onClick={() => togglePause(l)}>{l.is_active ? "Pausar" : "Reativar"}</Button>
+                <Button variant="ghost" size="sm" className="h-9 rounded-xl px-2 text-xs font-bold" onClick={() => togglePause(l)}>{l.is_active ? <><PauseCircle className="mr-1 h-3.5 w-3.5" /> Pausar</> : <><PlayCircle className="mr-1 h-3.5 w-3.5" /> Reativar</>}</Button>
                 <Button variant="ghost" size="icon" aria-label="Excluir anúncio" className="h-9 w-9 rounded-xl text-muted-foreground hover:text-destructive" onClick={() => setDeleteTarget(l)}> <Trash2 className="h-4 w-4" /> </Button>
               </div>
             </div>
           ))}
+          </div>}
         </div>
       )}
 
