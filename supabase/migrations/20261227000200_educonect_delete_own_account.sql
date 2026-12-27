@@ -13,6 +13,10 @@ begin
     raise exception 'Authentication required';
   end if;
 
+  -- Remove também os arquivos enviados pelo usuário (avatar, feed e marketplace).
+  delete from storage.objects
+  where owner_id = account_id::text;
+
   delete from auth.users
   where id = account_id;
 
