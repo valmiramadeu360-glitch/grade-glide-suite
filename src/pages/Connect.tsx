@@ -103,6 +103,14 @@ const ACADEMIC_TAGS = [
 ];
 
 const MARKET_TAGS = ["Venda", "Compra", "Serviço", "Troca", "Doação"];
+const POST_FILE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif",
+  "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
+  "application/pdf": "pdf", "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.ms-powerpoint": "ppt",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+};
 
 const ROLE_BADGES: Record<string, { label: string; icon: LucideIcon }> = {
   professor: { label: "Professor", icon: GraduationCap },
@@ -466,23 +474,17 @@ export default function Connect() {
     if (!files.length) return;
 
     const allowed = files.filter((file) => {
-      if (mediaType === "video") return file.type.startsWith("video/");
-      if (mediaType === "document") {
-        return [
-          "application/pdf",
-          "application/msword",
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "application/vnd.ms-powerpoint",
-          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        ].includes(file.type);
-      }
-      return file.type.startsWith("image/");
+      const supportedType = Boolean(POST_FILE_EXTENSIONS[file.type]);
+      if (!supportedType) return false;
+      if (mediaType === "video") return file.type.startsWith("video/") && file.size <= 50 * 1024 * 1024;
+      if (mediaType === "document") return file.type.startsWith("application/") && file.size <= 10 * 1024 * 1024;
+      return file.type.startsWith("image/") && file.size <= (isVibe ? 5 : 8) * 1024 * 1024;
     });
 
     if (!allowed.length) {
       toast({
         title: "Arquivo não suportado",
-        description: "Selecione um arquivo compatível com o tipo escolhido.",
+        description: "Use imagem JPG, PNG, WebP, GIF ou AVIF (até 8 MB), vídeo MP4/WebM/MOV (até 50 MB) ou documento PDF/DOC/DOCX/PPT/PPTX (até 10 MB).",
         variant: "destructive",
       });
       return;
@@ -512,16 +514,21 @@ export default function Connect() {
     setPreviewUrls((urls) => urls.filter((_, i) => i !== index));
   }
 
-  async function uploadPostFiles() {
+  async function uploadPostFiles(uploadedPaths: string[]) {
     if (!user || !selectedFiles.length) return [];
     const urls: string[] = [];
 
     for (const file of selectedFiles) {
-      const extension = file.name.split(".").pop() || "file";
-      const path = `${user.id}/post_${Date.now()}_${Math.random().toString(36).slice(2)}.${extension}`;
+      const extension = POST_FILE_EXTENSIONS[file.type];
+      if (!extension) throw new Error("Tipo de arquivo não suportado.");
+      const path = `${user.id}/posts/${crypto.randomUUID()}.${extension}`;
 
-      const { error } = await supabase.storage.from("post-media").upload(path, file);
+      const { error } = await supabase.storage.from("post-media").upload(path, file, {
+        contentType: file.type,
+        upsert: false,
+      });
       if (error) throw error;
+      uploadedPaths.push(path);
 
       const { data } = supabase.storage.from("post-media").getPublicUrl(path);
       urls.push(data.publicUrl);
@@ -542,8 +549,10 @@ export default function Connect() {
     }
 
     setPosting(true);
+    const uploadedPaths: string[] = [];
+    let postCreated = false;
     try {
-      const mediaUrls = await uploadPostFiles();
+      const mediaUrls = await uploadPostFiles(uploadedPaths);
 
       if (isVibe) {
         const { error } = await supabase.from("posts").insert({
@@ -554,6 +563,7 @@ export default function Connect() {
         });
 
         if (error) throw error;
+        postCreated = true;
         toast({ title: "Vibe publicada!", description: "Seu momento ficará disponível por 24 horas." });
         closeComposer();
         loadVibes();
@@ -576,11 +586,16 @@ export default function Connect() {
 
       const { error } = await supabase.from("posts").insert(payload);
       if (error) throw error;
+      postCreated = true;
 
       toast({ title: "Publicação criada!", description: "Sua publicação foi adicionada ao feed." });
       closeComposer();
       loadPosts();
     } catch (error: unknown) {
+      if (!postCreated && uploadedPaths.length) {
+        const { error: cleanupError } = await supabase.storage.from("post-media").remove(uploadedPaths);
+        if (cleanupError) console.error("Não foi possível limpar arquivos de uma publicação incompleta:", cleanupError);
+      }
       console.error("Erro ao publicar:", error);
       toast({
         title: "Não foi possível publicar",
