@@ -1,6 +1,6 @@
 {
-  "short_name": "EduFlow",
-  "name": "EduFlow Academy",
+  "short_name": "EduConect",
+  "name": "EduConect — Rede Universitária",
   "icons": [
     {
       "src": "favicon.ico",
@@ -24,7 +24,6 @@
   "display": "standalone",
   "theme_color": "#020617",
   "background_color": "#020617",
-  "orientation": "portrait",
   "scope": "/",
-  "description": "Sua jornada acadêmica organizada e inteligente."
+  "description": "Conecte-se à sua universidade, compartilhe conhecimento e encontre oportunidades."
 }
