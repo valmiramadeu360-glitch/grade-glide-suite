@@ -371,16 +371,32 @@ export default function Connect() {
             fetchProfilesByIds(postList.map((post) => post.user_id)),
           ]);
 
-        for (const result of [likesResult, savesResult, engagementResult]) {
-          if (result.error) throw result.error;
-        }
+        if (likesResult.error) throw likesResult.error;
+        if (savesResult.error) throw savesResult.error;
         likedIds = new Set(likesResult.data?.map((item) => item.post_id) ?? []);
         savedIds = new Set(savesResult.data?.map((item) => item.post_id) ?? []);
 
-        (engagementResult.data ?? []).forEach((item) => {
-          likesByPost.set(item.post_id, Number(item.likes_count));
-          commentsByPost.set(item.post_id, Number(item.comments_count));
-        });
+        if (engagementResult.error) {
+          // Compatibilidade durante a janela em que a migration do RPC ainda não foi aplicada.
+          console.warn("Agregador de engajamento indisponível; usando contagem compatível:", engagementResult.error);
+          const [likesCountResult, commentsCountResult] = await Promise.all([
+            supabase.from("post_likes").select("post_id").in("post_id", postIds),
+            supabase.from("post_comments").select("post_id").in("post_id", postIds),
+          ]);
+          if (likesCountResult.error) throw likesCountResult.error;
+          if (commentsCountResult.error) throw commentsCountResult.error;
+          (likesCountResult.data ?? []).forEach(item => {
+            likesByPost.set(item.post_id, (likesByPost.get(item.post_id) ?? 0) + 1);
+          });
+          (commentsCountResult.data ?? []).forEach(item => {
+            commentsByPost.set(item.post_id, (commentsByPost.get(item.post_id) ?? 0) + 1);
+          });
+        } else {
+          (engagementResult.data ?? []).forEach(item => {
+            likesByPost.set(item.post_id, Number(item.likes_count));
+            commentsByPost.set(item.post_id, Number(item.comments_count));
+          });
+        }
 
         profilesById = profilesResult;
       }
