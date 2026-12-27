@@ -8,6 +8,14 @@ import { ShoppingBag, Briefcase, UtensilsCrossed, type LucideIcon } from "lucide
 
 export const MEDIA_BUCKET = "marketplace-media";
 
+export const IMAGE_EXTENSIONS = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+} as const;
+
 export type ShopTipo = "produto" | "servico" | "restaurante";
 export type ListingTipo = "produto" | "servico" | "prato";
 export type Condicao = "novo" | "usado" | "seminovo";
