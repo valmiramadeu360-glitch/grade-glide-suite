@@ -132,6 +132,8 @@ const POST_CATEGORY_ICONS: Record<string, LucideIcon> = {
 export default function Connect() {
   const { user } = useAuth();
   const userId = user?.id;
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
   const { university } = useTenant();
   const queryClient = useQueryClient();
   const scope = queryKeys.scope(user?.id, university?.id);
@@ -300,6 +302,7 @@ export default function Connect() {
         .maybeSingle();
 
       if (error) throw error;
+      if (userIdRef.current !== userId) return;
       setMyAvatar(data?.avatar_url ?? null);
       setMyProfile(data ?? null);
     } catch (error) {
@@ -316,6 +319,7 @@ export default function Connect() {
         .eq("user_id", userId);
 
       if (error) throw error;
+      if (userIdRef.current !== userId) return;
       setMyRoles(data?.map((item) => item.role) ?? []);
     } catch (error) {
       console.error("Erro ao carregar permissões:", error);
@@ -323,6 +327,9 @@ export default function Connect() {
   }, [userId]);
 
   useEffect(() => {
+    setMyAvatar(null);
+    setMyProfile(null);
+    setMyRoles([]);
     if (!userId) return;
     void loadProfile();
     void loadRoles();
