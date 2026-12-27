@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -65,11 +65,7 @@ export default function Settings() {
   // Reset senha
   const [resettingPassword, setResettingPassword] = useState(false);
 
-  useEffect(() => {
-    if (user) loadSettings();
-  }, [user]);
-
-  async function loadSettings() {
+  const loadSettings = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -89,18 +85,22 @@ export default function Settings() {
         setNotifyEnd(data.notification_end_time || "18:00");
         setNotifyVolume(data.notification_volume?.toString() || "3");
         setNotifyFrequency(data.notification_frequency || "daily");
-        setPrivacyProfile((data as any).privacy_profile ?? "public");
-        setPrivacyDm((data as any).privacy_dm ?? "public");
-        setPrivacyPosts((data as any).privacy_posts ?? "public");
-        setDisplayName((data as any).display_name ?? (data as any).full_name ?? "");
-        setHideName(!!(data as any).hide_name);
+        setPrivacyProfile(data.privacy_profile ?? "public");
+        setPrivacyDm(data.privacy_dm ?? "public");
+        setPrivacyPosts(data.privacy_posts ?? "public");
+        setDisplayName(data.display_name ?? data.full_name ?? "");
+        setHideName(data.hide_name);
       }
     } catch (err) {
       console.error("Erro ao carregar configurações", err);
     } finally {
       setLoading(false);
     }
-  }
+  }, [user]);
+
+  useEffect(() => {
+    if (user) void loadSettings();
+  }, [user, loadSettings]);
 
   async function handleSave() {
     if (!user) return;
@@ -121,7 +121,7 @@ export default function Settings() {
       display_name: displayName || null,
       hide_name: hideName,
       updated_at: new Date().toISOString(),
-    } as any;
+    };
 
     try {
       const { error } = await supabase
@@ -132,7 +132,7 @@ export default function Settings() {
       if (error) throw error;
       
       toast({ title: "Sistema Atualizado", description: "Suas preferências globais foram salvas com sucesso." });
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error("Erro no Update:", e);
       toast({ 
         title: "Falha na sincronização", 
@@ -180,8 +180,8 @@ export default function Settings() {
       });
       if (error) throw error;
       toast({ title: "Verifique seu e-mail", description: "Enviamos um link para redefinir sua senha." });
-    } catch (e: any) {
-      toast({ title: "Falha ao enviar", description: e.message, variant: "destructive" });
+    } catch (e: unknown) {
+      toast({ title: "Falha ao enviar", description: e instanceof Error ? e.message : "Tente novamente.", variant: "destructive" });
     } finally {
       setResettingPassword(false);
     }
@@ -219,7 +219,7 @@ export default function Settings() {
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
       toast({ title: "Exportação concluída", description: "Seus dados foram preparados em um arquivo JSON." });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: "Erro ao exportar", description: e.message, variant: "destructive" });
     }
   }
