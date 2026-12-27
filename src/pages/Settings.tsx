@@ -151,7 +151,12 @@ export default function Settings() {
     try {
       // A exclusão é transacional no banco: nunca apagamos só parte do perfil.
       const { error } = await supabase.rpc("delete_own_account");
-      if (error) throw error;
+      if (error) {
+        if (error.code === "PGRST202" || error.message.includes("delete_own_account")) {
+          throw new Error("A função segura de exclusão ainda não foi instalada no banco. Aplique as migrations pendentes do EduConect e tente novamente.");
+        }
+        throw error;
+      }
 
       await supabase.auth.signOut({ scope: "local" });
       queryClient.clear();
