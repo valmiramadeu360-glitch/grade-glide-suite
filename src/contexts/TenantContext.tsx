@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -54,8 +54,11 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState(false);
   // Guarda de qual usuário são os dados carregados (evita "piscar" ao trocar de conta).
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const loadRequest = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequest.current;
+
     if (!userId) {
       setProfile(null);
       setUniversity(null);
@@ -100,17 +103,25 @@ export function TenantProvider({ children }: { children: ReactNode }) {
           : Promise.resolve({ data: null }),
       ]);
 
+      // Uma resposta de uma conta anterior nunca pode sobrescrever o tenant atual.
+      if (requestId !== loadRequest.current) return;
+
       setProfile(next);
       setUniversity((uniRes.data as TenantUniversity | null) ?? null);
       setCampusName((campusRes.data as { name: string } | null)?.name ?? null);
       setCourseName((courseRes.data as { name: string } | null)?.name ?? null);
       setError(false);
     } catch (err) {
-      // Sem rede não pode trancar o estudante fora do app nem forçar onboarding.
+      if (requestId !== loadRequest.current) return;
       console.error("Tenant: erro ao carregar perfil:", err);
+      // Não conserva dados de outra conta quando a atualização falha.
+      setProfile(null);
+      setUniversity(null);
+      setCampusName(null);
+      setCourseName(null);
       setError(true);
     } finally {
-      setLoadedFor(userId);
+      if (requestId === loadRequest.current) setLoadedFor(userId);
     }
   }, [userId]);
 
