@@ -256,34 +256,6 @@ export default function MyShop() {
   );
 }
 
-function StatCard
-                  {l.is_active ? "Pausar" : "Reativar"}
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <ShopFormDialog open={shopDialogOpen} onOpenChange={setShopDialogOpen} shop={shop} onSaved={setShop} tipo={tipo} />
-      <ListingFormDialog open={listingDialogOpen} onOpenChange={setListingDialogOpen} shopId={shop.id} listing={editingListing} onSaved={load} shopTipo={tipo} />
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir anúncio?</AlertDialogTitle>
-            <AlertDialogDescription>Isso remove "{deleteTarget?.titulo}" e suas fotos. Não pode ser desfeito.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground">Excluir</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  );
-}
-
 function StatCard({ icon: Icon, label, value }: { icon: typeof Store; label: string; value: number }) {
   return (
     <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-border/50 bg-card py-4 shadow-sm">
