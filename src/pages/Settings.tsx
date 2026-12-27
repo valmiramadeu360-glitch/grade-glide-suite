@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
@@ -26,6 +27,7 @@ import { goBackOr } from "@/lib/navigation";
 
 export default function Settings() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { mode, setMode, primaryColor, setPrimaryColor, availableColors } = useTheme();
@@ -143,25 +145,29 @@ export default function Settings() {
   }
 
   async function handleDeleteAccount() {
-    if (deleteConfirmText !== "EXCLUIR") return;
+    if (!user || deleteConfirmText !== "EXCLUIR") return;
     setDeleting(true);
-    
-    try {
-      await Promise.all([
-        supabase.from("disciplines").delete().eq("user_id", user!.id),
-        supabase.from("reminders").delete().eq("user_id", user!.id),
-      ]);
-      
-      const { error: profileError } = await supabase.from("profiles").delete().eq("user_id", user!.id);
-      if (profileError) throw profileError;
 
-      await supabase.auth.signOut();
-      navigate("/auth");
-    } catch (e: any) {
-      toast({ title: "Erro na exclusão", description: "Falha ao limpar seus dados: " + e.message, variant: "destructive" });
+    try {
+      // A exclusão é transacional no banco: nunca apagamos só parte do perfil.
+      const { error } = await supabase.rpc("delete_own_account");
+      if (error) throw error;
+
+      await supabase.auth.signOut({ scope: "local" });
+      queryClient.clear();
+      toast({ title: "Conta excluída", description: "Sua conta foi removida." });
+      navigate("/auth", { replace: true });
+      setShowDeleteDialog(false);
+      setDeleteConfirmText("");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Não foi possível concluir a exclusão.";
+      toast({
+        title: "Não foi possível excluir a conta",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setDeleting(false);
-      setShowDeleteDialog(false);
     }
   }
 
@@ -191,19 +197,28 @@ export default function Settings() {
         supabase.from("extra_courses").select("*").eq("user_id", user.id),
         supabase.from("notes").select("*").eq("user_id", user.id),
       ]);
+      const failedResult = [profile, disciplines, reminders, extras, notes].find(result => result.error);
+      if (failedResult?.error) throw failedResult.error;
+
       const payload = {
         exportedAt: new Date().toISOString(),
-        profile: profile.data, disciplines: disciplines.data,
-        reminders: reminders.data, extra_courses: extras.data, notes: notes.data,
+        profile: profile.data,
+        disciplines: disciplines.data ?? [],
+        reminders: reminders.data ?? [],
+        extra_courses: extras.data ?? [],
+        notes: notes.data ?? [],
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `eduflow-export-${Date.now()}.json`;
+      a.download = `educonect-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.hidden = true;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
-      toast({ title: "Exportação concluída" });
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      toast({ title: "Exportação concluída", description: "Seus dados foram preparados em um arquivo JSON." });
     } catch (e: any) {
       toast({ title: "Erro ao exportar", description: e.message, variant: "destructive" });
     }
