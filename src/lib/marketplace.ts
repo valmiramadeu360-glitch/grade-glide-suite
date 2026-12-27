@@ -1,12 +1,12 @@
 /**
  * Marketplace do EduConect — tipos, constantes e consultas compartilhadas.
- * Fotos e logos ficam no bucket público "post-media", na pasta do próprio usuário.
+ * Fotos e logos ficam no bucket público "marketplace-media", na pasta do próprio usuário.
  * O banco guarda o caminho do arquivo; `mediaUrl` converte para URL pública.
  */
 import { supabase } from "@/integrations/supabase/client";
 import { ShoppingBag, Briefcase, UtensilsCrossed, type LucideIcon } from "lucide-react";
 
-export const MEDIA_BUCKET = "post-media";
+export const MEDIA_BUCKET = "marketplace-media";
 
 export type ShopTipo = "produto" | "servico" | "restaurante";
 export type ListingTipo = "produto" | "servico" | "prato";
