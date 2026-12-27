@@ -74,6 +74,7 @@ interface Post {
   user_saved?: boolean;
   author_badge?: string | null;
   university_id?: string | null;
+  community_id?: string | null;
   profiles?: Profile | null;
 }
 
@@ -134,6 +135,46 @@ export default function Connect() {
   const scope = queryKeys.scope(user?.id, university?.id);
   const postsKey = ["feed", ...scope, "posts"] as const;
   const vibesKey = ["feed", ...scope, "vibes"] as const;
+  const communityMembershipsQuery = useQuery({
+    queryKey: ["feed", ...scope, "community-memberships"],
+    queryFn: async ({ signal }) => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from("community_members")
+        .select("community_id")
+        .eq("user_id", user.id)
+        .abortSignal(signal);
+      if (error) {
+        console.warn("Não foi possível carregar comunidades seguidas para o feed:", error);
+        return [];
+      }
+      return (data ?? []).map(item => item.community_id);
+    },
+    enabled: !!user && !!university,
+    staleTime: 60_000,
+  });
+  const followingQuery = useQuery({
+    queryKey: ["feed", ...scope, "following"],
+    queryFn: async ({ signal }) => {
+      if (!user) return [];
+      const [current, legacy] = await Promise.all([
+        supabase.from("follows").select("following_id").eq("follower_id", user.id).abortSignal(signal),
+        supabase.from("followers").select("following_id").eq("follower_id", user.id).abortSignal(signal),
+      ]);
+      if (current.error && legacy.error) {
+        console.warn("Não foi possível carregar conexões para o feed:", current.error);
+        return [];
+      }
+      return [...new Set([
+        ...(current.data ?? []).map(item => item.following_id),
+        ...(legacy.data ?? []).map(item => item.following_id).filter((id): id is string => Boolean(id)),
+      ])];
+    },
+    enabled: !!user && !!university,
+    staleTime: 60_000,
+  });
+  const communityIds = useMemo(() => new Set(communityMembershipsQuery.data ?? []), [communityMembershipsQuery.data]);
+  const followingIds = useMemo(() => new Set(followingQuery.data ?? []), [followingQuery.data]);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -206,10 +247,10 @@ export default function Connect() {
     return rankFeedPosts(result, {
       universityId: myProfile?.university_id ?? university?.id ?? null,
       courseId: myProfile?.course_id ?? null,
-      communityIds: new Set<string>(),
-      followingIds: new Set<string>(),
+      communityIds,
+      followingIds,
     }, feedMode);
-  }, [posts, showSavedOnly, searchTerm, feedMode, myProfile, university?.id]);
+  }, [posts, showSavedOnly, searchTerm, feedMode, myProfile, university?.id, communityIds, followingIds]);
 
   useEffect(() => {
     if (!user) return;
@@ -295,7 +336,7 @@ export default function Connect() {
     try {
       const { data, error } = await supabase
         .from("posts")
-        .select("id,user_id,content,title,created_at,updated_at,media_url,media_urls,video_url,document_url,tag,price,original_price,is_sold,event_at,event_location,university_id")
+        .select("id,user_id,content,title,created_at,updated_at,media_url,media_urls,video_url,document_url,tag,price,original_price,is_sold,event_at,event_location,university_id,community_id")
         .or("tag.neq.Vibe,tag.is.null")
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
