@@ -70,18 +70,20 @@ export default function ListingDetail() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Galeria */}
         <div className="space-y-2">
-          <div className="relative aspect-square overflow-hidden rounded-3xl bg-muted">
+          <div className="relative aspect-square overflow-hidden rounded-[28px] border border-border/40 bg-muted shadow-sm">
             {listing.photos[photo] ? (
               <img src={listing.photos[photo]} alt={listing.titulo} className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full items-center justify-center text-muted-foreground/40"><ImageOff className="h-12 w-12" /></div>
             )}
             {!listing.is_active && <Badge className="absolute left-3 top-3">Pausado</Badge>}
+            {listing.photos.length > 1 && <span className="absolute bottom-3 right-3 rounded-full border border-white/20 bg-black/65 px-3 py-1 text-[11px] font-bold text-white backdrop-blur">{photo + 1} / {listing.photos.length}</span>}
+            {listing.photos.length > 0 && <span className="absolute left-3 bottom-3 rounded-full bg-background/90 px-2.5 py-1 text-[10px] font-bold text-foreground backdrop-blur">Fotos do anúncio</span>}
           </div>
           {listing.photos.length > 1 && (
             <div className="flex gap-2 overflow-x-auto">
               {listing.photos.map((p, i) => (
-                <button key={p} type="button" onClick={() => setPhoto(i)} className={cn("h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2", i === photo ? "border-primary" : "border-transparent opacity-70")}>
+                <button key={p} type="button" onClick={() => setPhoto(i)} aria-label={"Ver foto " + (i + 1)} className={cn("h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl border-2 transition-all", i === photo ? "border-primary ring-2 ring-primary/15" : "border-transparent opacity-65 hover:opacity-100") }>
                   <img src={p} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
@@ -90,14 +92,13 @@ export default function ListingDetail() {
         </div>
 
         {/* Informações */}
-        <div className="space-y-4">
+        <div className="space-y-5 rounded-[28px] border border-border/40 bg-card/60 p-4 sm:p-6">
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary">{section.label}</Badge>
             {listing.categoria && <Badge variant="outline">{listing.categoria}</Badge>}
             {listing.condicao && <Badge variant="outline" className="capitalize">{listing.condicao}</Badge>}
           </div>
-          <h1 className="text-2xl font-black leading-tight">{listing.titulo}</h1>
-          <p className="text-3xl font-black text-primary">{formatPrice(listing.preco)}</p>
+          <div className="space-y-2"><h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">{listing.titulo}</h1><div className="flex items-end justify-between gap-3"><p className="text-3xl font-black tracking-tight text-primary sm:text-4xl">{formatPrice(listing.preco)}</p><span className="pb-1 text-[10px] font-semibold text-muted-foreground">Preço informado pelo vendedor</span></div></div>
 
           <div className="flex flex-wrap gap-3 text-xs font-semibold text-muted-foreground">
             {listing.modalidade && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{listing.modalidade === "remoto" ? "Remoto" : "Presencial"}</span>}
@@ -105,10 +106,11 @@ export default function ListingDetail() {
             <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{listing.view_count} visualizações</span>
           </div>
 
-          {listing.descricao && <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{listing.descricao}</p>}
+          {listing.descricao && <div className="space-y-2 border-t border-border/50 pt-4"><h2 className="text-xs font-extrabold uppercase tracking-[0.14em] text-muted-foreground">Sobre este anúncio</h2><p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{listing.descricao}</p></div>}
+          <div className="rounded-2xl border border-primary/15 bg-primary/[0.045] p-3"><p className="text-xs font-bold text-foreground">Dica para uma compra tranquila</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Converse pelo chat, tire suas dúvidas e combine os detalhes da entrega ou do encontro antes de fechar.</p></div>
 
           {listing.shop && (
-            <Link to={`/marketplace/loja/${listing.shop.id}`} className="flex items-center gap-3 rounded-2xl border border-border/40 bg-card p-3 hover:border-primary/40">
+            <Link to={`/marketplace/loja/${listing.shop.id}`} className="flex items-center gap-3 rounded-2xl border border-border/50 bg-background p-3 transition-colors hover:border-primary/40">
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-muted">
                 {listing.shop.logo_url ? <img src={listing.shop.logo_url} alt="" className="h-full w-full object-cover" /> : <Store className="m-3 h-6 w-6 text-muted-foreground" />}
               </div>
@@ -132,7 +134,7 @@ export default function ListingDetail() {
       </div>
 
       {/* Barra fixa no celular */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 flex gap-2 border-t border-border/40 bg-background/90 p-3 backdrop-blur-xl lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 flex gap-2 border-t border-border/50 bg-background/95 p-3 shadow-[0_-12px_32px_hsl(var(--background)/0.7)] backdrop-blur-xl lg:hidden">
         <Actions />
       </div>
 
