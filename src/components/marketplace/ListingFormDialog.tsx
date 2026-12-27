@@ -149,7 +149,8 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
       }
 
       // Mantém as fotos antigas até que todos os novos uploads sejam concluídos.
-      const ordemBase = existingPhotos.length - removedPhotoIds.length;
+      const retainedPhotos = existingPhotos.filter(photo => !removedPhotoIds.includes(photo.id));
+      const ordemBase = retainedPhotos.length ? Math.max(...retainedPhotos.map(photo => photo.ordem)) + 1 : 0;
       for (let i = 0; i < newFiles.length; i++) {
         const file = newFiles[i];
         const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
@@ -168,14 +169,19 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
         if (photoError) throw photoError;
       }
 
-      // Só remove fotos antigas depois que as novas estiverem salvas.
-      for (const photoId of removedPhotoIds) {
-        const photo = existingPhotos.find((p) => p.id === photoId);
-        const { error: deleteError } = await supabase.from("listing_photos").delete().eq("id", photoId);
+      // Remove os registros antigos em uma única operação após todos os novos uploads.
+      if (removedPhotoIds.length) {
+        const photosToRemove = existingPhotos.filter(photo => removedPhotoIds.includes(photo.id));
+        const { error: deleteError } = await supabase
+          .from("listing_photos")
+          .delete()
+          .in("id", removedPhotoIds);
         if (deleteError) throw deleteError;
-        if (photo) {
-          const { error: storageError } = await supabase.storage.from(MEDIA_BUCKET).remove([photo.url]);
-          if (storageError) console.warn("Não foi possível remover uma foto antiga:", storageError);
+
+        const pathsToRemove = photosToRemove.map(photo => photo.url);
+        if (pathsToRemove.length) {
+          const { error: storageError } = await supabase.storage.from(MEDIA_BUCKET).remove(pathsToRemove);
+          if (storageError) console.warn("Não foi possível remover algumas fotos antigas:", storageError);
         }
       }
 
