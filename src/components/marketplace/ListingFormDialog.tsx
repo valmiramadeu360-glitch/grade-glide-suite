@@ -16,6 +16,7 @@ import { MEDIA_BUCKET, sectionOf, type Listing, type ListingPhoto, type ShopTipo
 const db = supabase as any;
 
 const MAX_FOTOS = 5;
+const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 
 interface ExistingPhoto extends ListingPhoto {
   publicUrl: string;
@@ -45,6 +46,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
   const [condicao, setCondicao] = useState<string>("usado");
   const [existingPhotos, setExistingPhotos] = useState<ExistingPhoto[]>([]);
   const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [newFilePreviews, setNewFilePreviews] = useState<string[]>([]);
   const [removedPhotoIds, setRemovedPhotoIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -75,14 +77,32 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
 
   const totalFotos = existingPhotos.length - removedPhotoIds.length + newFiles.length;
 
+  useEffect(() => {
+    const urls = newFiles.map((file) => URL.createObjectURL(file));
+    setNewFilePreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [newFiles]);
+
   function handleFilesChosen(files: FileList | null) {
-    if (!files) return;
+    if (!files?.length) return;
+    const selected = Array.from(files);
+    const valid = selected.filter((file) => file.type.startsWith("image/") && file.size <= MAX_FOTO_BYTES);
+    if (valid.length !== selected.length) {
+      toast({
+        title: "Algumas imagens não foram aceitas",
+        description: "Envie apenas imagens de até 8 MB cada.",
+        variant: "destructive",
+      });
+    }
     const restantes = MAX_FOTOS - totalFotos;
     if (restantes <= 0) {
       toast({ title: `Máximo de ${MAX_FOTOS} fotos por anúncio` });
       return;
     }
-    setNewFiles((prev) => [...prev, ...Array.from(files).slice(0, restantes)]);
+    if (valid.length > restantes) {
+      toast({ title: `Limite de ${MAX_FOTOS} fotos por anúncio`, description: `Você pode adicionar mais ${restantes} foto(s).` });
+    }
+    setNewFiles((prev) => [...prev, ...valid.slice(0, restantes)]);
   }
 
   async function handleSave() {
@@ -90,14 +110,21 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
     if (titulo.trim().length < 2) return toast({ title: "Dê um título ao anúncio", variant: "destructive" });
     if (totalFotos === 0) return toast({ title: "Adicione pelo menos 1 foto", variant: "destructive" });
 
+    const parsedPrice = preco.trim() ? Number(preco.replace(",", ".")) : null;
+    if (parsedPrice !== null && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) {
+      return toast({ title: "Informe um preço válido", variant: "destructive" });
+    }
+
     setSaving(true);
+    let createdListingId: string | null = null;
+    const uploadedPaths: string[] = [];
     try {
       const payload = {
         shop_id: shopId,
         tipo: section.listingTipo,
         titulo: titulo.trim(),
         descricao: descricao.trim() || null,
-        preco: preco.trim() ? Number(preco.replace(",", ".")) : null,
+        preco: parsedPrice,
         categoria,
         condicao: isProduto ? condicao : null,
       };
@@ -110,29 +137,58 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
         const { data, error } = await db.from("listings").insert(payload).select("id").single();
         if (error) throw error;
         listingId = data.id;
+        createdListingId = data.id;
       }
 
-      // Remove fotos marcadas para exclusão (storage + linha).
+      // Envia primeiro as novas fotos. Se algo falhar, as fotos antigas continuam intactas.
       for (const photoId of removedPhotoIds) {
         const photo = existingPhotos.find((p) => p.id === photoId);
         if (photo) await supabase.storage.from(MEDIA_BUCKET).remove([photo.url]);
         await db.from("listing_photos").delete().eq("id", photoId);
       }
 
-      // Envia as fotos novas.
-      const ordemBase = existingPhotos.filter((p) => !removedPhotoIds.includes(p.id)).length;
+      const ordemBase = existingPhotos.length - removedPhotoIds.length;
       for (let i = 0; i < newFiles.length; i++) {
         const file = newFiles[i];
-        const path = `${user.id}/listings/${listingId}/${Date.now()}-${i}.${file.name.split(".").pop() || "jpg"}`;
-        const { error: upErr } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file);
+        const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const path = `${user.id}/listings/${listingId}/${crypto.randomUUID()}.${extension}`;
+        const { error: upErr } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
+          contentType: file.type,
+          upsert: false,
+        });
         if (upErr) throw upErr;
-        await db.from("listing_photos").insert({ listing_id: listingId, url: path, ordem: ordemBase + i });
+        uploadedPaths.push(path);
+        const { error: photoError } = await db.from("listing_photos").insert({
+          listing_id: listingId,
+          url: path,
+          ordem: ordemBase + i,
+        });
+        if (photoError) throw photoError;
+      }
+
+      // Só remove fotos antigas depois que as novas estiverem salvas.
+      for (const photoId of removedPhotoIds) {
+        const photo = existingPhotos.find((p) => p.id === photoId);
+        const { error: deleteError } = await db.from("listing_photos").delete().eq("id", photoId);
+        if (deleteError) throw deleteError;
+        if (photo) {
+          const { error: storageError } = await supabase.storage.from(MEDIA_BUCKET).remove([photo.url]);
+          if (storageError) console.warn("Não foi possível remover uma foto antiga:", storageError);
+        }
       }
 
       toast({ title: isEditing ? "Anúncio atualizado" : "Anúncio publicado" });
       onSaved();
       onOpenChange(false);
     } catch (err: any) {
+      if (listingId && uploadedPaths.length) {
+        await db.from("listing_photos").delete().eq("listing_id", listingId).in("url", uploadedPaths);
+        await supabase.storage.from(MEDIA_BUCKET).remove(uploadedPaths);
+      }
+      if (createdListingId) {
+        const { error: rollbackError } = await db.from("listings").delete().eq("id", createdListingId);
+        if (rollbackError) console.error("Falha ao desfazer anúncio incompleto:", rollbackError);
+      }
       toast({ title: "Não foi possível salvar", description: err.message, variant: "destructive" });
     } finally {
       setSaving(false);
@@ -160,7 +216,7 @@ export function ListingFormDialog({ open, onOpenChange, shopId, listing, onSaved
             ))}
             {newFiles.map((f, i) => (
               <div key={i} className="relative h-20 w-20 overflow-hidden rounded-xl border border-border/40">
-                <img src={URL.createObjectURL(f)} alt="" className="h-full w-full object-cover" />
+                <img src={newFilePreviews[i]} alt="" className="h-full w-full object-cover" />
                 <button type="button" onClick={() => setNewFiles((arr) => arr.filter((_, idx) => idx !== i))} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-background/90">
                   <X className="h-3 w-3" />
                 </button>
