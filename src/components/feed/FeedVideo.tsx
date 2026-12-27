@@ -21,7 +21,7 @@ export function FeedVideo({ src }: { src: string }) {
   }, []);
 
   return (
-    <div className="relative -mx-4 sm:mx-0 mt-3 overflow-hidden sm:rounded-xl bg-muted">
+    <div className="relative mt-3 overflow-hidden rounded-xl bg-black">
       <video
         ref={ref}
         src={src}
@@ -31,7 +31,7 @@ export function FeedVideo({ src }: { src: string }) {
         autoPlay
         preload="metadata"
         onClick={() => setMuted((m) => !m)}
-        className="w-full max-h-[80vh] object-contain"
+        className="block max-h-[72svh] w-full object-contain"
       />
       <button
         type="button"
