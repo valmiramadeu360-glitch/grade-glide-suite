@@ -3675,6 +3675,10 @@ export type Database = {
       }
     }
     Functions: {
+      delete_own_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      },
       get_post_engagement_counts: {
         Args: { _post_ids: string[] }
         Returns: {
