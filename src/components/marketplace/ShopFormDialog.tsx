@@ -11,9 +11,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { MEDIA_BUCKET, sectionOf, type Shop, type ShopTipo } from "@/lib/marketplace";
 
-// Tabela "shops" ainda não está no types.ts gerado — cast temporário.
-const db = supabase as any;
-
 interface ShopFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -77,7 +74,7 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
       const payload = { owner_user_id: user.id, tipo: shop?.tipo ?? tipo, nome: nome.trim(), bio: bio.trim() || null, logo_url: logoPath, banner_url: bannerPath };
 
       const { data, error } = shop
-        ? await db.from("shops").update(payload).eq("id", shop.id).select("*").single()
+        ? await supabase.from("shops").update(payload).eq("id", shop.id).select("*").single()
         : await db.from("shops").insert(payload).select("*").single();
 
       if (error) throw error;
@@ -86,9 +83,9 @@ export function ShopFormDialog({ open, onOpenChange, shop, onSaved, tipo = "prod
       toast({ title: shop ? "Loja atualizada" : "Loja criada! Agora publique seu primeiro anúncio." });
       onSaved(data as Shop);
       onOpenChange(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (uploadedPaths.length) await supabase.storage.from(MEDIA_BUCKET).remove(uploadedPaths);
-      toast({ title: "Não foi possível salvar", description: err.message, variant: "destructive" });
+      toast({ title: "Não foi possível salvar", description: err instanceof Error ? err.message : "Tente novamente.", variant: "destructive" });
     } finally {
       setSaving(false);
     }
