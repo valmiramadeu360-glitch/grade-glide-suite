@@ -87,44 +87,71 @@ function ProtectedRoute() {
   const { toast } = useToast();
   const [isBanned, setIsBanned] = useState<boolean | null>(null);
   const [checkingBan, setCheckingBan] = useState(true);
+  const [banCheckError, setBanCheckError] = useState(false);
+  const [banCheckRetry, setBanCheckRetry] = useState(0);
 
   useEffect(() => {
+    let active = true;
+    setCheckingBan(true);
+    setBanCheckError(false);
+    setIsBanned(null);
+
     async function checkUserStatus() {
       if (!user) {
-        setCheckingBan(false);
+        if (active) {
+          setIsBanned(false);
+          setCheckingBan(false);
+        }
         return;
       }
 
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("profiles")
           .select("is_banned")
           .eq("user_id", user.id)
           .maybeSingle();
 
+        if (error) throw error;
+        if (!active) return;
+
         if (data?.is_banned) {
           setIsBanned(true);
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: "local" });
           toast({
-            title: "Acesso Negado 🚫",
-            description: "Esta conta foi suspensa por violar as diretrizes da comunidade.",
+            title: "Acesso negado",
+            description: "Esta conta está suspensa. Entre em contato com o suporte se acredita que houve um engano.",
             variant: "destructive",
           });
         } else {
           setIsBanned(false);
         }
       } catch (err) {
+        if (!active) return;
         console.error("Erro ao verificar status do usuário:", err);
-        setIsBanned(false);
+        setBanCheckError(true);
       } finally {
-        setCheckingBan(false);
+        if (active) setCheckingBan(false);
       }
     }
 
-    checkUserStatus();
-  }, [user, toast]);
+    void checkUserStatus();
+    return () => { active = false; };
+  }, [user?.id, toast, banCheckRetry]);
 
   if (loading || checkingBan || tenantLoading) return <FullScreenLoader />;
+
+  if (banCheckError) {
+    return (
+      <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 px-6 text-center">
+        <p className="font-semibold">Não foi possível validar a segurança da sua conta.</p>
+        <p className="text-sm text-muted-foreground">Verifique sua conexão e tente novamente. O acesso permanece bloqueado até a validação.</p>
+        <button type="button" onClick={() => setBanCheckRetry(value => value + 1)} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
 
   if (!user || isBanned) return <Navigate to="/auth" replace />;
 
