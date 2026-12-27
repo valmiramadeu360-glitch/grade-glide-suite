@@ -3682,8 +3682,7 @@ export type Database = {
           likes_count: number
           comments_count: number
         }[]
-      }
-
+      },
       add_scholarship_reminder: { Args: { _call_id: string }; Returns: string }
       admin_scholarship_interest: {
         Args: Record<PropertyKey, never>
