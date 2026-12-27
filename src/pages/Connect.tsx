@@ -142,6 +142,7 @@ export default function Connect() {
   const userId = user?.id;
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
+  const commentsRequestRef = useRef(0);
   const { university } = useTenant();
   const queryClient = useQueryClient();
   const scope = queryKeys.scope(user?.id, university?.id);
@@ -739,7 +740,9 @@ export default function Connect() {
   }
 
   async function openComments(post: Post) {
+    const requestId = ++commentsRequestRef.current;
     setSelectedPost(post);
+    setComments([]);
     setCommentsOpen(true);
     setCommentsLoading(true);
 
@@ -748,18 +751,22 @@ export default function Connect() {
         .from("post_comments")
         .select("*")
         .eq("post_id", post.id)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false })
+        .limit(100);
 
       if (error) throw error;
+      if (requestId !== commentsRequestRef.current) return;
 
-      const commentList = data ?? [];
+      const commentList = [...(data ?? [])].reverse();
       const profiles = await fetchProfilesByIds(commentList.map((comment) => comment.user_id));
+      if (requestId !== commentsRequestRef.current) return;
       setComments(commentList.map((comment) => ({ ...comment, profiles: profiles.get(comment.user_id) ?? null })));
     } catch (error) {
+      if (requestId !== commentsRequestRef.current) return;
       console.error("Erro ao carregar comentários:", error);
       toast({ title: "Não foi possível carregar os comentários", variant: "destructive" });
     } finally {
-      setCommentsLoading(false);
+      if (requestId === commentsRequestRef.current) setCommentsLoading(false);
     }
   }
 
@@ -1602,7 +1609,7 @@ export default function Connect() {
 
   function renderCommentsDialog() {
     return (
-      <Dialog open={commentsOpen} onOpenChange={setCommentsOpen}>
+      <Dialog open={commentsOpen} onOpenChange={(open) => { setCommentsOpen(open); if (!open) commentsRequestRef.current += 1; }}>
         <DialogContent className="max-w-lg p-0 overflow-hidden">
           <DialogHeader className="px-5 py-4 border-b">
             <DialogTitle>Comentários</DialogTitle>
