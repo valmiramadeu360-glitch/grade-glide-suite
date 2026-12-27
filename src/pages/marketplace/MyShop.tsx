@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { Eye, Heart, Loader2, Pencil, PlusCircle, Store, Trash2 } from "lucide-react";
+import { Eye, Heart, Loader2, Pencil, PlusCircle, Store, Trash2, Search, PackageCheck, PauseCircle, PlayCircle, ExternalLink, TrendingUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -38,6 +39,8 @@ export default function MyShop() {
   const [listingDialogOpen, setListingDialogOpen] = useState(false);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Listing | null>(null);
+  const [listingSearch, setListingSearch] = useState("");
+  const [listingStatus, setListingStatus] = useState<"all" | "active" | "paused">("all");
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -129,6 +132,13 @@ export default function MyShop() {
     );
   }
 
+  const activeListings = listings.filter((l) => l.is_active).length;
+  const pausedListings = listings.length - activeListings;
+  const visibleListings = listings.filter((l) => {
+    const matchesStatus = listingStatus === "all" || (listingStatus === "active" ? l.is_active : !l.is_active);
+    const term = listingSearch.trim().toLocaleLowerCase("pt-BR");
+    return matchesStatus && (!term || l.titulo.toLocaleLowerCase("pt-BR").includes(term) || (l.categoria ?? "").toLocaleLowerCase("pt-BR").includes(term));
+  });
   const totalViews = listings.reduce((sum, l) => sum + l.view_count, 0);
   const totalFavorites = listings.reduce((sum, l) => sum + l.favoriteCount, 0);
 
