@@ -214,6 +214,8 @@ export default function Connect() {
 
   const loading = postsQuery.isPending;
   const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentSending, setCommentSending] = useState(false);
+  const [pendingLikeIds, setPendingLikeIds] = useState<Set<string>>(() => new Set());
   const [posting, setPosting] = useState(false);
 
   const [composerOpen, setComposerOpen] = useState(false);
@@ -380,10 +382,11 @@ export default function Connect() {
             fetchProfilesByIds(postList.map((post) => post.user_id)),
           ]);
 
-        if (likesResult.error) throw likesResult.error;
-        if (savesResult.error) throw savesResult.error;
-        likedIds = new Set(likesResult.data?.map((item) => item.post_id) ?? []);
-        savedIds = new Set(savesResult.data?.map((item) => item.post_id) ?? []);
+        // Falhas nas consultas auxiliares não devem derrubar a timeline.
+        if (likesResult.error) console.warn("Não foi possível consultar curtidas:", likesResult.error);
+        else likedIds = new Set(likesResult.data?.map((item) => item.post_id) ?? []);
+        if (savesResult.error) console.warn("Não foi possível consultar salvos:", savesResult.error);
+        else savedIds = new Set(savesResult.data?.map((item) => item.post_id) ?? []);
 
         if (engagementResult.error) {
           // Compatibilidade durante a janela em que a migration do RPC ainda não foi aplicada.
@@ -612,8 +615,9 @@ export default function Connect() {
   }
 
   async function toggleLike(post: Post) {
-    if (!user) return;
+    if (!user || pendingLikeIds.has(post.id)) return;
     const liked = !!post.user_liked;
+    setPendingLikeIds((current) => new Set(current).add(post.id));
 
     setPosts((current) =>
       current.map((item) =>
@@ -637,8 +641,12 @@ export default function Connect() {
       }
     } catch (error) {
       console.error("Erro ao alterar curtida:", error);
-      loadPosts();
-      toast({ title: "Não foi possível atualizar a curtida", variant: "destructive" });
+      setPosts((current) => current.map((item) => item.id === post.id
+        ? { ...item, user_liked: liked, likes_count: Math.max(0, item.likes_count + (liked ? 1 : -1)) }
+        : item));
+      toast({ title: "Não foi possível atualizar a curtida", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+    } finally {
+      setPendingLikeIds((current) => { const next = new Set(current); next.delete(post.id); return next; });
     }
   }
 
@@ -1446,6 +1454,8 @@ export default function Connect() {
               variant="ghost"
               size="sm"
               onClick={() => toggleLike(post)}
+              disabled={pendingLikeIds.has(post.id)}
+              aria-pressed={!!post.user_liked}
               className={cn("gap-2", post.user_liked && "text-primary")}
             >
               <Heart className={cn("h-4 w-4", post.user_liked && "fill-current")} />
