@@ -148,11 +148,21 @@ export default function News() {
       return next;
     });
 
-    await toggleJournalFollow(
-      channelId,
-      user.id,
-      isFollowing,
-    );
+    try {
+      await toggleJournalFollow(channelId, user.id, isFollowing);
+    } catch (error) {
+      setFollowingIds((prev) => {
+        const next = new Set(prev);
+        if (isFollowing) next.add(channelId);
+        else next.delete(channelId);
+        return next;
+      });
+      toast({
+        title: "Não foi possível atualizar o acompanhamento",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive",
+      });
+    }
   }
 
   async function handleLike(article: Article) {
@@ -184,11 +194,28 @@ export default function News() {
       ),
     );
 
-    await toggleArticleLike(
-      article.id,
-      user.id,
-      liked,
-    );
+    try {
+      await toggleArticleLike(article.id, user.id, liked);
+    } catch (error) {
+      setLikedIds((prev) => {
+        const next = new Set(prev);
+        if (liked) next.add(article.id);
+        else next.delete(article.id);
+        return next;
+      });
+      setArticles((prev) =>
+        prev.map((item) =>
+          item.id === article.id
+            ? { ...item, like_count: Math.max(0, item.like_count + (liked ? 1 : -1)) }
+            : item,
+        ),
+      );
+      toast({
+        title: "Não foi possível atualizar a reação",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive",
+      });
+    }
   }
 
   return (
