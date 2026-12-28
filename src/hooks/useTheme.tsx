@@ -10,6 +10,7 @@ interface ThemeColors {
 }
 
 const THEME_COLORS: ThemeColors[] = [
+  { label: "Verde-limão", hue: 76, saturation: 89, lightness: 61 },
   { label: "Azul", hue: 221, saturation: 83, lightness: 53 },
   { label: "Vermelho", hue: 0, saturation: 72, lightness: 51 },
   { label: "Verde", hue: 142, saturation: 71, lightness: 45 },
@@ -56,7 +57,7 @@ function applyThemeVariables(color: ThemeColors, mode: ThemeMode) {
   root.style.setProperty("--ring", `${hue} ${saturation}% ${adjustedLightness}%`);
 
   // Lógica de Contraste: Se a cor for muito clara, o texto do botão deve ser escuro
-  const isLightColor = adjustedLightness > 65;
+  const isLightColor = adjustedLightness > 55;
   root.style.setProperty("--primary-foreground", isLightColor ? "0 0% 0%" : "0 0% 100%");
 }
 
