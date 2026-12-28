@@ -237,29 +237,27 @@ export async function fetchPendingJournals(): Promise<Journal[]> {
 }
 
 export async function toggleArticleLike(postId: string, userId: string, liked: boolean) {
-  if (liked) {
-    await (supabase as any)
-      .from("news_post_likes")
-      .delete()
-      .eq("post_id", postId)
-      .eq("user_id", userId);
-  } else {
-    await (supabase as any)
-      .from("news_post_likes")
-      .insert({ post_id: postId, user_id: userId });
-  }
+  const { error } = liked
+    ? await (supabase as any)
+        .from("news_post_likes")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", userId)
+    : await (supabase as any)
+        .from("news_post_likes")
+        .insert({ post_id: postId, user_id: userId });
+  if (error) throw error;
 }
 
 export async function toggleJournalFollow(channelId: string, userId: string, following: boolean) {
-  if (following) {
-    await (supabase as any)
-      .from("news_subscriptions")
-      .delete()
-      .eq("channel_id", channelId)
-      .eq("user_id", userId);
-  } else {
-    await (supabase as any)
-      .from("news_subscriptions")
-      .insert({ channel_id: channelId, user_id: userId });
-  }
+  const { error } = following
+    ? await (supabase as any)
+        .from("news_subscriptions")
+        .delete()
+        .eq("channel_id", channelId)
+        .eq("user_id", userId)
+    : await (supabase as any)
+        .from("news_subscriptions")
+        .insert({ channel_id: channelId, user_id: userId });
+  if (error) throw error;
 }
