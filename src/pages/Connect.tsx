@@ -911,7 +911,7 @@ export default function Connect() {
 
   function renderVibes() {
     return (
-      <section className="mb-6 overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-primary/[0.08] via-card to-card p-4 shadow-sm sm:p-5">
+      <section className="mb-6 overflow-hidden rounded-[28px] border border-border/70 bg-card p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -1257,7 +1257,7 @@ export default function Connect() {
     const CategoryIcon = post.tag ? POST_CATEGORY_ICONS[post.tag] ?? Tag : Globe;
 
     return (
-      <Card key={post.id} className="overflow-hidden rounded-2xl border-border/70 bg-card shadow-sm transition-shadow hover:shadow-md">
+      <Card key={post.id} className="overflow-hidden rounded-[24px] border-border/70 bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
         <CardHeader className="p-3 pb-2 sm:p-5 sm:pb-3">
           <div className="flex items-start gap-3">
             <button type="button" onClick={() => openProfile(post.user_id)} className="shrink-0">
@@ -1477,25 +1477,26 @@ export default function Connect() {
   function renderFeedHeader() {
 
     return (
-      <div className="space-y-4 mb-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Feed</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Acompanhe o que está acontecendo na comunidade acadêmica.
-            </p>
-          </div>
-          <div className="hidden sm:flex gap-2">
-            <Button className="gap-2" onClick={() => openComposer(false)}>
-              <Plus className="h-4 w-4" />
-              Publicar
+      <section className="relative isolate overflow-hidden rounded-[28px] border border-border/70 bg-card shadow-sm">
+        <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-primary/20 blur-3xl" />
+        <div className="relative p-4 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-foreground">
+                <Sparkles className="h-3 w-3" /> Comunidade em movimento
+              </div>
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Seu campus. Sua rede.</h1>
+              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
+                Ideias, oportunidades e conversas que aproximam estudantes.
+              </p>
+            </div>
+            <Button className="hidden h-11 gap-2 rounded-2xl px-5 font-bold shadow-sm sm:inline-flex" onClick={() => openComposer(false)}>
+              <Plus className="h-4 w-4" /> Publicar
             </Button>
           </div>
-        </div>
 
-        <div className="rounded-2xl border bg-card p-3 sm:p-4 shadow-sm">
-          <div className="flex gap-3">
-            <Avatar className="h-10 w-10">
+          <div className="mt-5 flex items-center gap-3 rounded-2xl border border-border/70 bg-background/85 p-2.5 shadow-sm backdrop-blur">
+            <Avatar className="h-10 w-10 shrink-0 ring-2 ring-primary/20">
               <AvatarImage src={myAvatar ?? undefined} />
               <AvatarFallback>
                 {getProfileInitials({
@@ -1509,54 +1510,51 @@ export default function Connect() {
             <button
               type="button"
               onClick={() => openComposer(false)}
-              className="flex-1 rounded-xl border bg-muted/30 hover:bg-muted/60 transition-colors text-left px-4 py-3 text-sm text-muted-foreground"
+              className="min-h-10 min-w-0 flex-1 rounded-xl px-2 text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
-              O que você quer compartilhar hoje?
+              No que você está pensando hoje?
             </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Pesquisar no feed..."
-              className="pl-9"
-            />
+            <Button size="icon" variant="secondary" className="h-10 w-10 shrink-0 rounded-xl bg-primary/15 text-foreground hover:bg-primary/25" onClick={() => openComposer(false)} aria-label="Criar publicação">
+              <PenLine className="h-4 w-4" />
+            </Button>
           </div>
 
-          {(
-            <div className="flex items-center gap-1 rounded-lg border p-1 overflow-x-auto">
-              <Button size="sm" variant={feedMode === "for-you" ? "secondary" : "ghost"} onClick={() => setFeedMode("for-you")} className="shrink-0">
-                Para você
-              </Button>
-              <Button size="sm" variant={feedMode === "trending" ? "secondary" : "ghost"} onClick={() => setFeedMode("trending")} className="shrink-0">
-                Em alta
-              </Button>
-              <Button size="sm" variant={feedMode === "university" ? "secondary" : "ghost"} onClick={() => setFeedMode("university")} className="shrink-0">
-                Universidade
-              </Button>
-              <Button size="sm" variant={feedMode === "course" ? "secondary" : "ghost"} onClick={() => setFeedMode("course")} className="shrink-0">
-                Meu curso
+          <div className="mt-4 flex flex-col gap-3">
+            <div className="relative">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Buscar pessoas, assuntos e oportunidades..."
+                className="h-11 rounded-2xl border-border/70 bg-background pl-10"
+              />
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <div className="flex min-w-0 items-center gap-1 rounded-2xl border border-border/70 bg-background p-1">
+                {([
+                  ["for-you", "Para você"],
+                  ["trending", "Em alta"],
+                  ["university", "Universidade"],
+                  ["course", "Meu curso"],
+                ] as const).map(([value, label]) => (
+                  <Button key={value} size="sm" variant={feedMode === value ? "secondary" : "ghost"} onClick={() => setFeedMode(value)}
+                    className={cn("h-9 shrink-0 rounded-xl px-3 text-xs font-bold", feedMode === value && "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90")}>
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              <Button
+                variant={showSavedOnly ? "secondary" : "outline"}
+                size="sm"
+                className={cn("h-10 shrink-0 gap-2 rounded-xl px-3", showSavedOnly && "border-primary/40 bg-primary/15 text-foreground")}
+                onClick={() => setSearchParams(showSavedOnly ? {} : { saved: "1" }, { replace: true })}
+              >
+                <Bookmark className={cn("h-4 w-4", showSavedOnly && "fill-current")} /> Salvos
               </Button>
             </div>
-          )}
+          </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant={showSavedOnly ? "secondary" : "outline"}
-            size="sm"
-            className="gap-2"
-            onClick={() => setSearchParams(showSavedOnly ? {} : { saved: "1" }, { replace: true })}
-          >
-            <Bookmark className={cn("h-4 w-4", showSavedOnly && "fill-current")} />
-            Salvos
-          </Button>
-        </div>
-      </div>
+      </section>
     );
   }
 
@@ -1727,7 +1725,7 @@ export default function Connect() {
   }
 
   return (
-    <div className="min-h-screen min-w-0 bg-background">
+    <div className="min-h-screen min-w-0 bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.08),transparent_42%)]">
       <PullToRefreshIndicator {...ptr} />
       <main className="w-full min-w-0 pb-4">
         {renderVibes()}
