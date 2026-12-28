@@ -61,7 +61,7 @@ export function BottomNavigation() {
                     <span
                       className={cn(
                         "flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200",
-                        isActive ? "bg-primary/15 text-primary" : "text-muted-foreground group-hover:text-foreground",
+                        isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground group-hover:text-foreground",
                       )}
                     >
                       <Icon className={cn("h-[22px] w-[22px]", isActive && "stroke-[2.4]")} />
@@ -69,7 +69,7 @@ export function BottomNavigation() {
                     <span
                       className={cn(
                         "text-[10.5px] font-semibold leading-none",
-                        isActive ? "text-primary" : "text-muted-foreground",
+                        isActive ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
                       {label}
@@ -98,7 +98,7 @@ export function BottomNavigation() {
               title={label}
               className={cn(
                 "flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-2xl transition-colors",
-                isActive ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
               )}
             >
               <Icon className={cn("h-5 w-5", isActive && "stroke-[2.4]")} />
