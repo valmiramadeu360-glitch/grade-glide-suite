@@ -760,7 +760,8 @@ export default function Connect() {
         .select("*")
         .eq("post_id", post.id)
         .order("created_at", { ascending: false })
-        .limit(100);
+        .order("id", { ascending: false })
+        .limit(50);
 
       if (error) throw error;
       if (requestId !== commentsRequestRef.current) return;
@@ -779,33 +780,47 @@ export default function Connect() {
   }
 
   async function addComment() {
-    if (!user || !selectedPost || !commentText.trim()) return;
+    if (!user || !selectedPost || !commentText.trim() || commentSending) return;
     const content = commentText.trim();
+    if (content.length > 2000) {
+      toast({ title: "Comentário muito longo", description: "O limite é de 2.000 caracteres.", variant: "destructive" });
+      return;
+    }
+    const targetPostId = selectedPost.id;
+    setCommentSending(true);
     setCommentText("");
 
     try {
       const { data, error } = await supabase
         .from("post_comments")
-        .insert({ post_id: selectedPost.id, user_id: user.id, content })
+        .insert({ post_id: targetPostId, user_id: user.id, content })
         .select("*")
         .single();
 
       if (error) throw error;
 
       const profile = myProfile ?? (await fetchProfilesByIds([user.id])).get(user.id) ?? null;
-      setComments((current) => [...current, { ...data, profiles: profile }]);
-      setPosts((current) =>
-        current.map((post) =>
-          post.id === selectedPost.id ? { ...post, comments_count: post.comments_count + 1 } : post
-        )
-      );
+      if (selectedPost?.id === targetPostId) {
+        setComments((current) => current.some((item) => item.id === data.id) ? current : [...current, { ...data, profiles: profile }]);
+      }
+      setPosts((current) => current.map((post) =>
+        post.id === targetPostId ? { ...post, comments_count: post.comments_count + 1 } : post
+      ));
+      setSelectedPost((current) => current?.id === targetPostId
+        ? { ...current, comments_count: current.comments_count + 1 }
+        : current);
     } catch (error) {
       console.error("Erro ao comentar:", error);
       setCommentText(content);
-      toast({ title: "Não foi possível enviar o comentário", variant: "destructive" });
+      toast({
+        title: "Não foi possível enviar o comentário",
+        description: error instanceof Error ? error.message : "Verifique sua conexão e tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setCommentSending(false);
     }
   }
-
   function handleAddToCalendar(post: Post) {
     if (!post.event_at) return;
     const start = new Date(post.event_at);
@@ -1618,13 +1633,13 @@ export default function Connect() {
   function renderCommentsDialog() {
     return (
       <Dialog open={commentsOpen} onOpenChange={(open) => { setCommentsOpen(open); if (!open) commentsRequestRef.current += 1; }}>
-        <DialogContent className="max-w-lg p-0 overflow-hidden">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[88dvh] p-0 overflow-hidden rounded-2xl">
           <DialogHeader className="px-5 py-4 border-b">
-            <DialogTitle>Comentários</DialogTitle>
-            <DialogDescription>Participe da conversa.</DialogDescription>
+            <DialogTitle className="text-lg">Comentários</DialogTitle>
+            <DialogDescription>{selectedPost ? `${selectedPost.comments_count} comentário(s) nesta publicação. Seja respeitoso e construtivo.` : "Participe da conversa."}</DialogDescription>
           </DialogHeader>
 
-          <div className="max-h-[55vh] overflow-y-auto px-5 py-4">
+          <div className="max-h-[55dvh] min-h-[180px] overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
             {commentsLoading ? (
               <div className="flex justify-center py-10">
                 <Loader2 className="h-6 w-6 animate-spin" />
@@ -1644,7 +1659,7 @@ export default function Connect() {
                       <AvatarFallback>{getProfileInitials(comment.profiles)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <div className="rounded-xl bg-muted px-3 py-2">
+                      <div className="min-w-0 rounded-2xl rounded-tl-md bg-muted/80 px-3.5 py-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-xs">{comment.profiles?.full_name || "Estudante"}</span>
                           <span className="text-[10px] text-muted-foreground">{formatPostDate(comment.created_at)}</span>
@@ -1658,9 +1673,10 @@ export default function Connect() {
             )}
           </div>
 
-          <div className="border-t p-4">
-            <div className="flex gap-2">
-              <Input
+          <div className="border-t bg-background/95 p-3 sm:p-4">
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <Input
                 value={commentText}
                 onChange={(event) => setCommentText(event.target.value)}
                 onKeyDown={(event) => {
@@ -1670,9 +1686,15 @@ export default function Connect() {
                   }
                 }}
                 placeholder="Escreva um comentário..."
+                maxLength={2000}
+                disabled={commentSending || commentsLoading}
+                aria-label="Escreva um comentário"
+                className="h-11 rounded-2xl"
               />
-              <Button size="icon" onClick={addComment} disabled={!commentText.trim()}>
-                <Send className="h-4 w-4" />
+                <p className="mt-1 px-1 text-[10px] text-muted-foreground">{commentText.length}/2000 · Enter para enviar</p>
+              </div>
+              <Button size="icon" onClick={addComment} disabled={!commentText.trim() || commentSending || commentsLoading} className="h-11 w-11 shrink-0 rounded-2xl" aria-label="Enviar comentário">
+                {commentSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </div>
           </div>
