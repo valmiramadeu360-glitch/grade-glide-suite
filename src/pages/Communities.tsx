@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCommunities, Community } from "@/hooks/useCommunities";
 import { useTenant } from "@/hooks/useTenant";
@@ -47,7 +48,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-const TYPE_INFO: Record<string, { label: string; icon: any; tint: string }> = {
+const TYPE_INFO: Record<string, { label: string; icon: LucideIcon; tint: string }> = {
   university: { label: "Institucional", icon: Building2, tint: "text-blue-500 bg-blue-500/10" },
   campus: { label: "Campus", icon: MapPin, tint: "text-emerald-500 bg-emerald-500/10" },
   course: { label: "Curso", icon: GraduationCap, tint: "text-purple-500 bg-purple-500/10" },
@@ -162,10 +163,10 @@ export default function Communities() {
         reload?.();
         navigate(`/community/${newCommunity.id}`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Não foi possível criar o grupo",
-        description: err.message || "Verifique sua conexão ou tente novamente mais tarde.",
+        description: err instanceof Error ? err.message : "Verifique sua conexão ou tente novamente mais tarde.",
         variant: "destructive",
       });
     } finally {
