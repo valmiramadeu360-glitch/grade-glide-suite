@@ -1,5 +1,6 @@
-/* EduConect visual control center. CSS lengths use rem, never viewport-scaled type. */
+/* EduConect design system — identidade verde-limão. Ajustes globais ficam centralizados aqui. */
 :root {
+  color-scheme: light;
   --font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-caption: 0.75rem;
   --font-small: 0.875rem;
@@ -26,7 +27,9 @@
   --rail-width: 5rem;
   --page-bottom: calc(var(--nav-height) + 2rem + env(safe-area-inset-bottom, 0px));
   --dialog-gutter: 0.75rem;
-  --overlay: 0 0% 0%;
+  --overlay: 230 13% 10%;
+  --brand-lime: 76 89% 61%;
+  --brand-ink: 230 13% 10%;
   --shadow-card: 0 1px 3px hsl(var(--foreground) / 0.06);
   --shadow-raised: 0 4px 12px hsl(var(--foreground) / 0.09);
 }
@@ -47,72 +50,72 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 220 14% 96%;
+    --foreground: 230 13% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 230 13% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 243 75% 59%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --success: 142 76% 36%;
-    --success-foreground: 210 40% 98%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 222.2 84% 4.9%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 243 75% 59%;
-    --radius: 0.75rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 243 75% 59%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 243 75% 59%;
+    --popover-foreground: 230 13% 10%;
+    --primary: var(--brand-lime);
+    --primary-foreground: var(--brand-ink);
+    --secondary: 220 13% 93%;
+    --secondary-foreground: 230 13% 14%;
+    --muted: 220 13% 93%;
+    --muted-foreground: 225 8% 42%;
+    --accent: 76 75% 92%;
+    --accent-foreground: 230 13% 10%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 145 63% 32%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 45%;
+    --warning-foreground: 230 13% 10%;
+    --border: 220 12% 88%;
+    --input: 220 12% 86%;
+    --ring: 76 75% 38%;
+    --radius: 0.875rem;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 230 13% 16%;
+    --sidebar-primary: var(--brand-ink);
+    --sidebar-primary-foreground: var(--brand-lime);
+    --sidebar-accent: 76 75% 92%;
+    --sidebar-accent-foreground: 230 13% 10%;
+    --sidebar-border: 220 12% 90%;
+    --sidebar-ring: 76 75% 38%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 243 75% 59%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 50.6%;
-    --destructive-foreground: 210 40% 98%;
-    --success: 142 76% 36%;
-    --success-foreground: 210 40% 98%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 243 75% 59%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 243 75% 59%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 243 75% 59%;
+    color-scheme: dark;
+    --background: 230 16% 8%;
+    --foreground: 220 14% 96%;
+    --card: 230 14% 11%;
+    --card-foreground: 220 14% 96%;
+    --popover: 230 14% 11%;
+    --popover-foreground: 220 14% 96%;
+    --primary: var(--brand-lime);
+    --primary-foreground: var(--brand-ink);
+    --secondary: 230 12% 17%;
+    --secondary-foreground: 220 14% 94%;
+    --muted: 230 12% 17%;
+    --muted-foreground: 220 9% 66%;
+    --accent: 76 32% 20%;
+    --accent-foreground: 76 90% 82%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 145 55% 42%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 230 13% 10%;
+    --border: 230 10% 23%;
+    --input: 230 10% 25%;
+    --ring: 76 80% 62%;
+    --sidebar-background: 230 16% 7%;
+    --sidebar-foreground: 220 14% 94%;
+    --sidebar-primary: var(--brand-lime);
+    --sidebar-primary-foreground: var(--brand-ink);
+    --sidebar-accent: 76 32% 20%;
+    --sidebar-accent-foreground: 76 90% 82%;
+    --sidebar-border: 230 10% 20%;
+    --sidebar-ring: 76 80% 62%;
   }
 }
-
