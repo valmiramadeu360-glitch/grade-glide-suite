@@ -114,3 +114,84 @@
   background: hsl(var(--warning));
   box-shadow: 0 0 4px hsl(var(--warning) / 0.4);
 }
+
+/* EduConect interaction and accessibility baseline */
+html {
+  scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+[role="button"],
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+img,
+video,
+svg {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+:where(input, textarea, select) {
+  color: hsl(var(--foreground));
+}
+
+:where(input, textarea, select)::placeholder {
+  color: hsl(var(--muted-foreground));
+  opacity: 1;
+}
+
+/* Prevent mobile browsers from zooming into form controls. */
+@media (max-width: 767px) {
+  :where(input, textarea, select) {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Respect user motion preferences without removing state feedback. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
