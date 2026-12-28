@@ -37,7 +37,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   // Cor da barra de status do navegador/PWA acompanha o tema.
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", mode === "dark" ? "#030712" : "#f8fafc");
+    if (meta) meta.setAttribute("content", mode === "dark" ? "#121318" : "#F4F5F7");
   }, [mode, primaryColor]);
 
   const subtitle = [university?.acronym, currentLabel].filter(Boolean).join(" • ");
