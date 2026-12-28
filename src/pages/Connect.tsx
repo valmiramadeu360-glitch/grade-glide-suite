@@ -214,6 +214,8 @@ export default function Connect() {
 
   const loading = postsQuery.isPending;
   const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsLoadError, setCommentsLoadError] = useState(false);
+  const [deletingCommentIds, setDeletingCommentIds] = useState<Set<string>>(() => new Set());
   const [commentSending, setCommentSending] = useState(false);
   const [pendingLikeIds, setPendingLikeIds] = useState<Set<string>>(() => new Set());
   const [posting, setPosting] = useState(false);
@@ -751,6 +753,7 @@ export default function Connect() {
     const requestId = ++commentsRequestRef.current;
     setSelectedPost(post);
     setComments([]);
+    setCommentsLoadError(false);
     setCommentsOpen(true);
     setCommentsLoading(true);
 
@@ -773,7 +776,8 @@ export default function Connect() {
     } catch (error) {
       if (requestId !== commentsRequestRef.current) return;
       console.error("Erro ao carregar comentários:", error);
-      toast({ title: "Não foi possível carregar os comentários", variant: "destructive" });
+      setCommentsLoadError(true);
+      toast({ title: "Não foi possível carregar os comentários", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
     } finally {
       if (requestId === commentsRequestRef.current) setCommentsLoading(false);
     }
@@ -821,6 +825,23 @@ export default function Connect() {
       setCommentSending(false);
     }
   }
+  async function deleteComment(comment: Comment) {
+    if (!user || comment.user_id !== user.id || deletingCommentIds.has(comment.id)) return;
+    setDeletingCommentIds((current) => new Set(current).add(comment.id));
+    try {
+      const { error } = await supabase.from("post_comments").delete().eq("id", comment.id).eq("user_id", user.id);
+      if (error) throw error;
+      setComments((current) => current.filter((item) => item.id !== comment.id));
+      setPosts((current) => current.map((post) => post.id === comment.post_id ? { ...post, comments_count: Math.max(0, post.comments_count - 1) } : post));
+      setSelectedPost((current) => current?.id === comment.post_id ? { ...current, comments_count: Math.max(0, current.comments_count - 1) } : current);
+    } catch (error) {
+      console.error("Erro ao excluir comentário:", error);
+      toast({ title: "Não foi possível excluir o comentário", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+    } finally {
+      setDeletingCommentIds((current) => { const next = new Set(current); next.delete(comment.id); return next; });
+    }
+  }
+
   function handleAddToCalendar(post: Post) {
     if (!post.event_at) return;
     const start = new Date(post.event_at);
@@ -1644,6 +1665,11 @@ export default function Connect() {
               <div className="flex justify-center py-10">
                 <Loader2 className="h-6 w-6 animate-spin" />
               </div>
+            ) : commentsLoadError ? (
+              <div className="py-10 text-center">
+                <p className="text-sm text-muted-foreground">Não foi possível exibir a conversa.</p>
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => selectedPost && openComments(selectedPost)}>Tentar novamente</Button>
+              </div>
             ) : comments.length === 0 ? (
               <div className="py-10 text-center">
                 <MessageSquare className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
@@ -1662,7 +1688,14 @@ export default function Connect() {
                       <div className="min-w-0 rounded-2xl rounded-tl-md bg-muted/80 px-3.5 py-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-xs">{comment.profiles?.full_name || "Estudante"}</span>
-                          <span className="text-[10px] text-muted-foreground">{formatPostDate(comment.created_at)}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] text-muted-foreground">{formatPostDate(comment.created_at)}</span>
+                            {comment.user_id === user?.id && (
+                              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" disabled={deletingCommentIds.has(comment.id)} onClick={() => deleteComment(comment)} aria-label="Excluir comentário">
+                                {deletingCommentIds.has(comment.id) ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+                              </Button>
+                            )}
+                          </div>
                         </div>
                         <p className="text-sm mt-1 whitespace-pre-wrap break-words">{comment.content}</p>
                       </div>
