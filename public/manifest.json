@@ -22,8 +22,8 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#020617",
-  "background_color": "#020617",
+  "theme_color": "#F4F5F7",
+  "background_color": "#F4F5F7",
   "scope": "/",
   "description": "Conecte-se à sua universidade, compartilhe conhecimento e encontre oportunidades."
 }
