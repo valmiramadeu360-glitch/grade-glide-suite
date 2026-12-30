@@ -9,3 +9,9 @@ Este arquivo registra decisões e entregas relevantes do produto. Não substitui
 - Definida a direção de produto: plataforma integrada para conectar, estudar, viver o campus, informar e desenvolver a carreira.
 - Próximo foco: auditoria funcional e técnica do Feed/Connect e autenticação; nenhuma alteração funcional foi feita nesta rodada.
 - Referência técnica: branch `main` inspecionada em 2026-12-30.
+
+## 2026-12-30 — Especificação detalhada de UX
+- Criado `docs/EDUCONNECT_UX_SPEC.md` com sequência de telas, funções, regras e integrações para Início, Campus, Estudar, Conectar e Oportunidades.
+- Especificados Edu IA, busca global, notificações, perfil, configurações, painel administrativo, design system e jornadas integradas.
+- Definidos princípios de experiência, critérios de aceite e prioridades P0–P3.
+- Nenhuma alteração funcional no aplicativo nesta etapa.
