@@ -15,3 +15,12 @@ Este arquivo registra decisões e entregas relevantes do produto. Não substitui
 - Especificados Edu IA, busca global, notificações, perfil, configurações, painel administrativo, design system e jornadas integradas.
 - Definidos princípios de experiência, critérios de aceite e prioridades P0–P3.
 - Nenhuma alteração funcional no aplicativo nesta etapa.
+
+## 2026-12-30 — Prompt-mestre de auditoria e evolução
+- Criado `docs/EDUCONNECT_MASTER_AUDIT_PROMPT.md`.
+- Consolidado roteiro multidisciplinar para auditar o estado real do código antes de implementar mudanças.
+- Detalhados módulos: autenticação, Feed/Vibes, comunidades, chat, editorial, Campus, jornada acadêmica, lembretes, marketplace/oportunidades, Edu IA, perfil, notificações, busca e administração.
+- Incluídos requisitos de arquitetura, Supabase/RLS, multi-tenancy, PWA/Capacitor, LGPD, acessibilidade, testes e critérios de aceite.
+- Separados itens implementados, parciais, quebrados, ausentes, planejados e propostas.
+- Definida execução por fases, prioridade P0–P3 e regra de não alterar a main nem fazer refatoração ampla antes da auditoria.
+- Nenhuma alteração funcional no aplicativo nesta etapa.
