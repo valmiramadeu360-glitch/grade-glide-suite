@@ -157,6 +157,7 @@ export default function Connect() {
         .select("community_id")
         .eq("user_id", user.id)
         .abortSignal(signal);
+      if (signal.aborted) throw error ?? new DOMException("Request aborted", "AbortError");
       if (error) {
         console.warn("Não foi possível carregar comunidades seguidas para o feed:", error);
         return [];
@@ -174,6 +175,7 @@ export default function Connect() {
         supabase.from("follows").select("following_id").eq("follower_id", user.id).abortSignal(signal),
         supabase.from("followers").select("following_id").eq("follower_id", user.id).abortSignal(signal),
       ]);
+      if (signal.aborted) throw current.error ?? legacy.error ?? new DOMException("Request aborted", "AbortError");
       if (current.error && legacy.error) {
         console.warn("Não foi possível carregar conexões para o feed:", current.error);
         return [];
@@ -426,6 +428,8 @@ export default function Connect() {
 
       return normalized;
     } catch (error) {
+      // Trocar de aba cancela consultas antigas; não é uma falha para o estudante.
+      if (signal.aborted) throw error;
       console.error("Erro ao carregar posts:", error);
       toast({
         title: "Não foi possível carregar o feed",
@@ -458,6 +462,7 @@ export default function Connect() {
       const profiles = await fetchProfilesByIds(vibeList.map((vibe) => vibe.user_id));
       return vibeList.map((vibe) => ({ ...vibe, profiles: profiles.get(vibe.user_id) ?? null }));
     } catch (error) {
+      if (signal.aborted) throw error;
       console.error("Erro ao carregar Vibes:", error);
       throw error;
     }

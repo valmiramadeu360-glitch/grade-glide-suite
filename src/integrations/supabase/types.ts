@@ -3809,6 +3809,14 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_post_engagement_counts: {
+        Args: { _post_ids: string[] }
+        Returns: {
+          comments_count: number
+          likes_count: number
+          post_id: string
+        }[]
+      }
       get_post_poll_totals: {
         Args: { _poll_id: string }
         Returns: {

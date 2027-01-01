@@ -15,6 +15,7 @@ import { PageContainer, getPageLayout } from "@/components/layout/PageContainer"
 import { Button } from "@/components/ui/button";
 import { ConversationLayoutContext } from "@/components/layout/ConversationLayout";
 import { getRouteTitle } from "@/lib/navigation";
+import { AreaNavigation } from "@/components/layout/AreaNavigation";
 
 /**
  * Estrutura fixa do app (montada uma única vez, sem recarregar a cada navegação):
@@ -115,6 +116,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <main className="min-w-0 flex-1">
           <ConversationLayoutContext.Provider value={setConversationOpen}>
           <PageContainer variant={getPageLayout(location.pathname)} className={immersiveChat ? "conversation-page" : undefined}>
+            {!immersiveChat && location.pathname !== "/campus/map" && <AreaNavigation />}
             {children}
           </PageContainer>
           </ConversationLayoutContext.Provider>

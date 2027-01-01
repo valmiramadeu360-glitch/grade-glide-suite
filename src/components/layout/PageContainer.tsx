@@ -7,7 +7,7 @@ export function getPageLayout(pathname: string): PageLayout {
   if (pathname === "/" || pathname === "/connect") return "feed";
   if (/^\/(newsroom|profile|settings|feedback|assistant|messages)(\/|$)/.test(pathname)) return "reading";
   if (pathname === "/campus/map") return "full";
-  if (/^\/(admin|marketplace|shop|listing|campus|academico)(\/|$)/.test(pathname)) return "dashboard";
+  if (/^\/(admin|opportunities|marketplace|shop|listing|campus|academico)(\/|$)/.test(pathname)) return "dashboard";
   return "standard";
 }
 

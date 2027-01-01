@@ -13,3 +13,4 @@
 
 - Reuse Campus resource screens inside admin tabs with lazy mounting; one editor and query path prevents student and admin workflows from diverging.
 - Campus browsing uses an account-and-university-scoped validated session selection, never changes the academic profile, and filters university-wide plus selected-campus resources.
+- Define the five main areas and section links in src/lib/navigation.ts; preserve legacy routes and mount only the selected screen to avoid duplicated data loads during incremental reorganization.

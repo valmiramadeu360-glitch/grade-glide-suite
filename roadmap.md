@@ -1,18 +1,18 @@
-# Finalização da navegação e dos fluxos iniciados
+# Evolução escalonada do EduConect
 
-## Entregas anteriores já integradas
-- [x] Chat em tela cheia, leitura persistente e conversas paginadas.
-- [x] Vibes agrupados, Feed paginado e atualização por gesto nas áreas principais.
-- [x] Denúncias reais no administrador e favoritos agregados sem expor compradores.
-- [x] Editais, eventos, diretório, seleção de campus e novas abas administrativas conectados.
-- [x] Limpeza do cache antigo do PWA preparada para uma transição segura.
+## Etapa atual: organização segura das cinco áreas
+- [x] Centralizar as áreas e seus destinos em uma única definição de navegação.
+- [x] Organizar Início (Feed/Notícias), Campus, Estudar, Conectar e Oportunidades, preservando links existentes.
+- [x] Criar entrada de Oportunidades com acesso ao Mercado e aos Editais reais, sem dados simulados.
+- [x] Validar títulos, abas internas e navegação em 390x844 e 1280x1800; notícias permanecem na seção após recarregar.
+- [ ] Executar testes, conferir tipos e salvar a etapa validada.
 
-## Solicitação atual
-- [ ] Manter a estrutura do app montada entre rotas e padronizar rolagem/títulos.
-- [ ] Corrigir destinos antigos, voltar com alternativa segura e atalho de itens salvos.
-- [ ] Integrar abrir/fechar conversas ao histórico do navegador e remover controles inertes.
-- [ ] Validar cadastro inicial, navegação principal e fluxos de Campus com sessão de teste.
-- [ ] Rodar testes, verificar build e revisar a navegação móvel no navegador.
+## Limites da validação atual
+- Navegação verificada na sessão autorizada existente; cadastro de uma conta nova não exercitado nesta etapa.
+- Exclusão automática de conta não está instalada no ambiente; não aplicar a migration antiga que apaga metadados de arquivos sem verificar remoção física e retenção legal. Requer revisão do ciclo de exclusão, não um sucesso simulado.
 
-## Auditoria editorial
-- [ ] Continuar auditoria em partes separadas somente quando solicitado.
+## Próximos incrementos (não executados nesta etapa)
+- Integrações de eventos, editais e conteúdo editorial no Feed, com controles de relevância e privacidade.
+- Revisão funcional e de segurança por módulo antes do lançamento; não há certificação de prontidão geral.
+- Tree Notes: depende de escopo e código de origem confirmados pelo usuário; não criar substituto fictício.
+- Retomar auditoria editorial em partes quando solicitado.

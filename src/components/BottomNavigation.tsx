@@ -1,23 +1,16 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, ShoppingBag, Newspaper, LayoutGrid, Users, type LucideIcon } from "lucide-react";
+import { Home, ShoppingBag, BookOpen, LayoutGrid, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getMainTab } from "@/lib/navigation";
+import { getMainTab, MAIN_AREAS, type MainTab } from "@/lib/navigation";
 
 /** Altura da barra inferior (px) — usada pela Edu para não flutuar por cima dela. */
 export const BOTTOM_NAV_HEIGHT = 64;
 
-type TabId = "feed" | "market" | "news" | "utilities" | "communities";
-
-const TABS: { id: TabId; label: string; icon: LucideIcon; to: string }[] = [
-  { id: "feed", label: "Feed", icon: Home, to: "/connect" },
-  { id: "market", label: "Mercado", icon: ShoppingBag, to: "/marketplace" },
-  { id: "news", label: "Notícias", icon: Newspaper, to: "/news" },
-  { id: "utilities", label: "Utilitários", icon: LayoutGrid, to: "/campus" },
-  { id: "communities", label: "Comunidades", icon: Users, to: "/communities" },
-];
+const ICONS: Record<MainTab, LucideIcon> = { home: Home, campus: LayoutGrid, study: BookOpen, connect: Users, opportunities: ShoppingBag };
+const TABS = MAIN_AREAS.map(area => ({ ...area, icon: ICONS[area.id] }));
 
 /** Descobre qual das 5 abas está ativa, inclusive nas páginas internas. */
-function useActiveTab(): TabId | null {
+function useActiveTab(): MainTab | null {
   const { pathname } = useLocation();
   return getMainTab(pathname);
 }
@@ -68,7 +61,7 @@ export function BottomNavigation() {
                     </span>
                     <span
                       className={cn(
-                        "text-[10px] font-bold leading-none tracking-tight",
+                        "max-w-full text-[9px] sm:text-[10px] font-bold leading-none tracking-tight",
                         isActive ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
@@ -102,7 +95,7 @@ export function BottomNavigation() {
               )}
             >
               <Icon className={cn("h-5 w-5", isActive && "stroke-[2.4]")} />
-              <span className="text-[10px] font-semibold leading-none">{label}</span>
+              <span className="max-w-full text-[9px] font-semibold leading-none">{label}</span>
             </button>
           );
         })}

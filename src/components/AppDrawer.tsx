@@ -66,6 +66,8 @@ export function AppDrawer({ open, onOpenChange }: AppDrawerProps) {
   ];
 
   const spaces: DrawerItem[] = [
+    { label: "Oportunidades", hint: "Mercado, editais e bolsas", icon: Store, to: "/opportunities" },
+    { label: "Notícias", hint: "Jornais e redações universitárias", icon: Newspaper, to: "/news" },
     { label: "Mensagens", hint: "Conversas e grupos", icon: MessageSquare, to: "/messages" },
     { label: "Minha loja", hint: "Anúncios que você publicou", icon: Store, to: "/my-shop" },
     { label: "Meus grupos e comunidades", icon: Users, to: "/communities" },

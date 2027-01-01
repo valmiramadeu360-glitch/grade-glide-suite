@@ -33,6 +33,7 @@ const ScholarshipDetail = lazy(() => import("./pages/campus/ScholarshipDetail"))
 const CampusScholarships = lazy(() => import("./pages/campus/Scholarships"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Marketplace = lazy(() => import("./pages/marketplace/Marketplace"));
+const Opportunities = lazy(() => import("./pages/Opportunities"));
 const News = lazy(() => import("./pages/News"));
 const NewsroomView = lazy(() => import("./pages/NewsroomView"));
 const ListingDetail = lazy(() => import("./pages/marketplace/ListingDetail"));
@@ -264,6 +265,7 @@ const App = () => (
                     <Route path="/listing/:id" element={<ListingDetail />} />
 
                     {/* Marketplace */}
+                    <Route path="/opportunities" element={<Opportunities />} />
                     <Route path="/marketplace" element={<Marketplace />} />
                     <Route path="/marketplace/item/:id" element={<ListingDetail />} />
                     <Route path="/marketplace/loja/:id" element={<ShopPage />} />
