@@ -3675,18 +3675,6 @@ export type Database = {
       }
     }
     Functions: {
-      delete_own_account: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      },
-      get_post_engagement_counts: {
-        Args: { _post_ids: string[] }
-        Returns: {
-          post_id: string
-          likes_count: number
-          comments_count: number
-        }[]
-      },
       add_scholarship_reminder: { Args: { _call_id: string }; Returns: string }
       admin_scholarship_interest: {
         Args: Record<PropertyKey, never>
