@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -19,6 +20,7 @@ interface Props {
 
 export function ArticleEditor({ open, onOpenChange, journal, article, onSaved }: Props) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [title, setTitle] = useState("");
@@ -104,6 +106,10 @@ export function ArticleEditor({ open, onOpenChange, journal, article, onSaved }:
     }
 
     toast({ title: status === "published" ? "Matéria publicada com sucesso!" : "Rascunho salvo." });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["home-highlights"] }),
+      queryClient.invalidateQueries({ queryKey: ["news-reading"] }),
+    ]);
     onSaved();
     onOpenChange(false);
   }

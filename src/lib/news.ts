@@ -153,6 +153,33 @@ export interface Article {
 
 export const ARTICLE_SELECT = "*, news_channels(id, name, handle, logo_url, scope)";
 
+export interface NewsAudience {
+  university_id: string | null;
+  campus_id: string | null;
+  course_id: string | null;
+}
+
+/** Discovery never includes drafts, inactive journals or another academic audience. */
+export function newsAudienceFilter(audience: NewsAudience) {
+  const scopes = ["scope.eq.university"];
+  if (audience.campus_id) scopes.push(`and(scope.eq.campus,campus_id.eq.${audience.campus_id})`);
+  if (audience.course_id) scopes.push(`and(scope.eq.course,course_id.eq.${audience.course_id})`);
+  return scopes.join(",");
+}
+
+export function publishedNewsQuery(audience: NewsAudience, now = new Date()) {
+  return supabase.from("news_posts")
+    .select("*, news_channels!inner(id,name,handle,logo_url,scope)")
+    .eq("status", "published")
+    .lte("published_at", now.toISOString())
+    .eq("news_channels.status", "approved")
+    .eq("news_channels.is_active", true)
+    .eq("news_channels.university_id", audience.university_id ?? "00000000-0000-0000-0000-000000000000")
+    .or(newsAudienceFilter(audience), { referencedTable: "news_channels" })
+    .order("published_at", { ascending: false })
+    .order("id", { ascending: false });
+}
+
 export interface ChannelMember {
   channel_id: string;
   user_id: string;

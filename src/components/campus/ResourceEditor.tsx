@@ -37,7 +37,7 @@ export function ResourceEditor({ kind, row, onClose }: {kind: 'event' | Director
         const result = row ? await supabase.from('campus_directory_entries').update(payload).eq('id',row.id).select('id').single() : await supabase.from('campus_directory_entries').insert(payload).select('id').single();
         if(result.error) throw result.error;
       }
-      await client.invalidateQueries({queryKey:['campus-resources']}); toast.success('Publicação salva.'); onClose();
+      await Promise.all([client.invalidateQueries({queryKey:['campus-resources']}), client.invalidateQueries({queryKey:['home-highlights']})]); toast.success('Publicação salva.'); onClose();
     } catch { toast.error('Não foi possível salvar. Confira os dados e tente novamente.'); } finally { setSaving(false); }
   }
   return <Dialog open onOpenChange={open => {if(!open && !saving) onClose();}}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>{row ? 'Editar' : 'Novo cadastro'} · {kind === 'event' ? 'Evento' : DIRECTORY_LABELS[kind]}</DialogTitle></DialogHeader><form className="space-y-4" onSubmit={e => {e.preventDefault(); void save();}}>

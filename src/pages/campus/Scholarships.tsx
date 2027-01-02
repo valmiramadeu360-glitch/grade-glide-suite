@@ -61,12 +61,12 @@ export default function CampusScholarships({ manage = false }: { manage?: boolea
       const payload = {university_id:universityId,campus_id:campusId === "all" ? null : campusId,title:form.title.trim(),organization:form.organization.trim() || null,kind:form.kind,description:form.description.trim() || null,courses:form.courses.split(",").map(c=>c.trim()).filter(Boolean),stipend:form.stipend ? Number(form.stipend) : null,workload_hours:form.workload_hours ? Number(form.workload_hours) : null,deadline:form.deadline || null,official_url:safeOfficialUrl(form.official_url)};
       const result = editId ? await supabase.from("scholarship_calls").update(payload).eq("id",editId).select("id").single() : await supabase.from("scholarship_calls").insert(payload).select("id").single();
       if(result.error) throw result.error;
-      toast.success("Edital salvo.");setCreating(false);await reload();await client.invalidateQueries({queryKey:["scholarship-detail"]});
+      toast.success("Edital salvo.");setCreating(false);await reload();await Promise.all([client.invalidateQueries({queryKey:["scholarship-detail"]}), client.invalidateQueries({queryKey:["home-highlights"]})]);
     } catch {toast.error("Não foi possível salvar o edital.");} finally {setSaving(false);}
   }
   async function toggleActive(call: Tables<"scholarship_calls">) {
     if(!window.confirm(call.is_active ? "Arquivar este edital?" : "Reativar este edital?")) return;
-    setSaving(true);try {const {error}=await supabase.from("scholarship_calls").update({is_active:!call.is_active}).eq("id",call.id).select("id").single();if(error) throw error;await reload();await client.invalidateQueries({queryKey:["scholarship-detail"]});toast.success("Edital atualizado.");}catch{toast.error("Não foi possível atualizar o edital.");}finally{setSaving(false);}
+    setSaving(true);try {const {error}=await supabase.from("scholarship_calls").update({is_active:!call.is_active}).eq("id",call.id).select("id").single();if(error) throw error;await reload();await Promise.all([client.invalidateQueries({queryKey:["scholarship-detail"]}), client.invalidateQueries({queryKey:["home-highlights"]})]);toast.success("Edital atualizado.");}catch{toast.error("Não foi possível atualizar o edital.");}finally{setSaving(false);}
   }
 
   return (

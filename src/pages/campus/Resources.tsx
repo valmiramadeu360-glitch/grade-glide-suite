@@ -30,7 +30,7 @@ export default function CampusResources({ mode = 'event', manage = false }: {mod
       const table = kind === 'event' ? 'campus_events' : 'campus_directory_entries';
       const {error} = await supabase.from(table).update({is_active:!row.is_active}).eq('id',row.id).select('id').single();
       if(error) throw error;
-      await client.invalidateQueries({queryKey:['campus-resources']}); toast.success('Publicação atualizada.');
+      await Promise.all([client.invalidateQueries({queryKey:['campus-resources']}), client.invalidateQueries({queryKey:['home-highlights']})]); toast.success('Publicação atualizada.');
     } catch { toast.error('Não foi possível atualizar a publicação.'); } finally {setBusy(null);}
   }
   if(mode === 'directory' && params.kind && !(params.kind in DIRECTORY_LABELS)) return <p role="alert">Serviço não encontrado.</p>;

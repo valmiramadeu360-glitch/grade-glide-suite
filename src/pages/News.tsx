@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck, Clock, Heart, Loader2, Newspaper, Plus, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTenant } from "@/hooks/useTenant";
+import { queryKeys } from "@/lib/queryKeys";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  Article, ARTICLE_CATEGORIES, ARTICLE_SELECT, Journal,
-  toggleArticleLike, toggleJournalFollow,
+  Article, ARTICLE_CATEGORIES, Journal,
+  toggleArticleLike, toggleJournalFollow, publishedNewsQuery, newsAudienceFilter,
 } from "@/lib/news";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { JournalApplyDialog } from "@/components/news/JournalApplyDialog";
@@ -25,6 +28,11 @@ const db = supabase as any;
 export default function News() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { profile } = useTenant();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const articleId = searchParams.get("article");
+  const validArticleId = !!articleId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(articleId);
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -38,10 +46,27 @@ export default function News() {
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [category, setCategory] = useState<string | null>(null);
   const [applyOpen, setApplyOpen] = useState(false);
-  const [reading, setReading] = useState<Article | null>(null);
+  const articleQuery = useQuery({
+    queryKey: ["news-reading", ...queryKeys.scope(user?.id, profile?.university_id), profile?.campus_id, profile?.course_id, articleId],
+    enabled: !!user && !!profile?.university_id && validArticleId,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await publishedNewsQuery(profile!).eq("id", articleId!).abortSignal(signal).maybeSingle();
+      if (error) throw error;
+      return data as Article | null;
+    },
+  });
+  const reading = articleId && validArticleId ? articleQuery.data : null;
+  function openArticle(article: Article | null) {
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (article) next.set("article", article.id);
+      else next.delete("article");
+      return next;
+    });
+  }
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user || !profile?.university_id) return;
 
     setLoading(true);
     setLoadError(false);
@@ -49,23 +74,21 @@ export default function News() {
     try {
 
     const [
-      { data: posts },
-      { data: chans },
+      postsResult,
+      channelsResult,
       myRows,
-      { data: subs },
-      { data: likes },
+      subscriptionsResult,
+      likesResult,
     ] = await Promise.all([
-      db
-        .from("news_posts")
-        .select(ARTICLE_SELECT)
-        .eq("status", "published")
-        .order("published_at", { ascending: false })
-        .limit(60),
+      publishedNewsQuery(profile).limit(60),
 
       db
         .from("news_channels")
         .select("*")
         .eq("status", "approved")
+        .eq("is_active", true)
+        .eq("university_id", profile.university_id)
+        .or(newsAudienceFilter(profile))
         .order("member_count", { ascending: false }),
 
       fetchMyJournals(user.id),
@@ -80,6 +103,14 @@ export default function News() {
         .select("post_id")
         .eq("user_id", user.id),
     ]);
+
+    for (const result of [postsResult, channelsResult, subscriptionsResult, likesResult]) {
+      if (result.error) throw result.error;
+    }
+    const posts = postsResult.data;
+    const chans = channelsResult.data;
+    const subs = subscriptionsResult.data;
+    const likes = likesResult.data;
 
     setArticles(posts ?? []);
     setJournals(chans ?? []);
@@ -108,13 +139,13 @@ export default function News() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user?.id, profile?.university_id, profile?.campus_id, profile?.course_id]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const ptr = usePullToRefresh(load);
+  const ptr = usePullToRefresh(async () => { await load(); if (validArticleId) await articleQuery.refetch(); });
   const proposals = splitJournalProposals(myJournals);
   const canApply = canSubmitJournalProposal(myJournals.filter((j) => j.created_by === user?.id));
 
@@ -196,6 +227,7 @@ export default function News() {
 
     try {
       await toggleArticleLike(article.id, user.id, liked);
+      await queryClient.invalidateQueries({ queryKey: ["news-reading"] });
     } catch (error) {
       setLikedIds((prev) => {
         const next = new Set(prev);
@@ -296,7 +328,7 @@ export default function News() {
           {/* Manchete do dia */}
           {headline && (
             <button
-              onClick={() => setReading(headline)}
+              onClick={() => openArticle(headline)}
               className="block w-full overflow-hidden rounded-[28px] border border-border/40 bg-card text-left"
             >
               {headline.cover_url && (
@@ -395,7 +427,7 @@ export default function News() {
             {rest.map((a) => (
               <button
                 key={a.id}
-                onClick={() => setReading(a)}
+                onClick={() => openArticle(a)}
                 className="flex w-full gap-3 rounded-2xl border border-border/40 bg-card p-3 text-left"
               >
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted/40">
@@ -452,12 +484,20 @@ export default function News() {
       />
 
       {/* Leitura da matéria */}
+      {articleId && !reading && <div role="status" className="rounded-xl border border-border p-4">
+        {validArticleId && articleQuery.isPending ? "Abrindo matéria…" : <>
+          <p>{articleQuery.isError ? "Não foi possível abrir esta matéria." : "Matéria indisponível para o seu perfil acadêmico."}</p>
+          {articleQuery.isError && <Button variant="outline" onClick={() => void articleQuery.refetch()}>Tentar abrir novamente</Button>}
+          <Button variant="ghost" onClick={() => openArticle(null)}>Voltar às notícias</Button>
+        </>}
+      </div>}
       {reading && (
         <div className="fixed inset-0 z-[70] overflow-y-auto bg-background">
           <div className="mx-auto max-w-2xl px-5 py-4">
             <button
-              onClick={() => setReading(null)}
-              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-muted/60"
+              onClick={() => openArticle(null)}
+              aria-label="Fechar matéria"
+              className="flex h-14 w-14 items-center justify-center rounded-full hover:bg-muted/60"
             >
               <X className="h-5 w-5" />
             </button>

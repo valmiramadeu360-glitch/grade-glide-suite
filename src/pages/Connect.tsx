@@ -34,6 +34,8 @@ import {
 
 import { cn } from "@/lib/utils";
 import { FeedVideo } from "@/components/feed/FeedVideo";
+import { HomeHighlights } from "@/components/feed/HomeHighlights";
+import { useHomeHighlights } from "@/hooks/useHomeHighlights";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { toast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
@@ -240,6 +242,7 @@ export default function Connect() {
   const [editContent, setEditContent] = useState("");
   const [commentText, setCommentText] = useState("");
   const showSavedOnly = searchParams.get("saved") === "1";
+  const highlights = useHomeHighlights(!showSavedOnly);
   const [searchTerm, setSearchTerm] = useState("");
 
   const [myRoles, setMyRoles] = useState<string[]>([]);
@@ -249,7 +252,10 @@ export default function Connect() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const ptr = usePullToRefresh(() => Promise.all([loadPosts(), loadVibes()]));
+  const ptr = usePullToRefresh(() => Promise.all([
+    loadPosts(), loadVibes(),
+    ...(!showSavedOnly ? [highlights.events.refetch(), highlights.scholarships.refetch(), highlights.news.refetch()] : []),
+  ]));
 
   const filteredPosts = useMemo(() => {
     let result = [...posts];
@@ -1799,6 +1805,7 @@ export default function Connect() {
       <PullToRefreshIndicator {...ptr} />
       <main className="w-full min-w-0 pb-4">
         {renderVibes()}
+        {!showSavedOnly && <HomeHighlights highlights={highlights} />}
         {renderFeedHeader()}
         {renderFeed()}
       </main>
